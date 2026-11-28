@@ -32,6 +32,12 @@
         <anvil-component type="TextBox" name="refuse_box" prop:placeholder="For example: allergy advice"></anvil-component>
         <anvil-component type="Button" name="refuse_button" prop:text="Add" prop:role='["btn", "ic-plus"]'></anvil-component>
       </div>
+      <h3 class="tb-h3 kn-refuse-h">When no approved answer fits</h3>
+      <div class="kn-gaps" role="radiogroup" aria-label="When no approved answer fits">
+        <label class="ui-check kn-gap"><input type="radio" name="kn-gaps" value="approved" anvil:name="gaps_approved"><span><b>Say so and pass the question on</b><small>The agent only ever repeats approved answers. The question lands in Topics for the expert.</small></span></label>
+        <label class="ui-check kn-gap"><input type="radio" name="kn-gaps" value="grounded" anvil:name="gaps_grounded"><span><b>Answer from approved material, then review</b><small>An AI model phrases a reply from the approved answers and sources only, marked "not yet reviewed" for the visitor and logged for the expert. Approved answers still come first, word for word.</small></span></label>
+      </div>
+      <anvil-component type="Label" name="gaps_note" prop:role='["fine-print"]'></anvil-component>
       <div class="ui-row end kn-save">
         <anvil-component type="Button" name="save_button" prop:text="Save" prop:role='["btn", "btn-primary", "ic-check"]'></anvil-component>
       </div>

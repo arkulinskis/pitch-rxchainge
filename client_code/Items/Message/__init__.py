@@ -13,7 +13,10 @@ T: dict = {
            "rule": "Rule", "rule_v": "“%s” is a subject this agent must not discuss, so it declines",
            "why_none": "Why no answer", "why_none_v": "No approved topic fits closely enough, and nothing is guessed",
            "next": "What happens next", "next_v": "The question is logged for %s to review",
-           "next_team": "the team", "never": "It only ever repeats answers an expert approved word for word."},
+           "next_team": "the team", "never": "It only ever repeats answers an expert approved word for word.",
+           "gen": "How this was written", "gen_v": "No approved topic fits closely enough, so an AI model phrased this from the approved answers and sources only",
+           "gen_rev": "Review", "gen_rev_v": "Not reviewed yet. It is logged for %s, who can turn it into an approved answer",
+           "gen_never": "Approved answers are always used first, word for word."},
     "fr": {"btn": "Pourquoi cette réponse?", "hide": "Masquer les détails", "topic": "Sujet reconnu",
            "by": "Approuvé par", "ver": "Répond à partir de", "vnum": "Version publiée %d",
            "preview": "Aperçu : approuvé, pas encore publié", "src": "Rédigé à partir de",
@@ -23,7 +26,10 @@ T: dict = {
            "why_none": "Pourquoi pas de réponse",
            "why_none_v": "Aucun sujet approuvé ne correspond assez, et rien n'est deviné",
            "next": "Et ensuite", "next_v": "La question est transmise à %s pour examen", "next_team": "l'équipe",
-           "never": "Il ne répète que des réponses approuvées mot pour mot par un expert."},
+           "never": "Il ne répète que des réponses approuvées mot pour mot par un expert.",
+           "gen": "Comment c'est rédigé", "gen_v": "Aucun sujet approuvé ne correspond assez : un modèle d'IA a formulé ceci à partir des réponses approuvées et des sources seulement",
+           "gen_rev": "Révision", "gen_rev_v": "Pas encore révisé. C'est transmis à %s, qui peut en faire une réponse approuvée",
+           "gen_never": "Les réponses approuvées passent toujours en premier, mot pour mot."},
 }
 
 
@@ -59,6 +65,9 @@ def receipt(why, lang):
     elif k == "unknown":
         lines = [(L["why_none"], L["why_none_v"]), (L["next"], L["next_v"] % (why.get("expert") or L["next_team"])),
                  (L["ver"], ver)]
+    elif k == "generated":
+        lines = [(L["gen"], L["gen_v"]), (L["gen_rev"], L["gen_rev_v"] % (why.get("expert") or L["next_team"])),
+                 (L["ver"], ver)]
     else:
         return []
     return [{"term": t, "value": v} for t, v in lines if v]
@@ -74,10 +83,12 @@ class Message(MessageTemplate):
         self.bubble.classes["me"] = it["who"] == "me"
         self.bubble.classes["agent"] = it["who"] != "me"
         self.bubble.classes["soft"] = it.get("kind") in ("unknown", "refused", "error")
+        self.bubble.classes["gen"] = it.get("kind") == "generated"
         self.lang = it.get("lang") or "en"
         lines = receipt(it.get("why") or {}, self.lang) if it.get("why") else []
         if lines:
-            lines.append({"term": "", "value": T["fr" if self.lang == "fr" else "en"]["never"]})
+            lines.append({"term": "", "value": T["fr" if self.lang == "fr" else "en"][
+                "gen_never" if it.get("kind") == "generated" else "never"]})
         self.why_panel.items = lines
         self.why_btn.visible = bool(lines)
         self._open(bool(it.get("why_open")))

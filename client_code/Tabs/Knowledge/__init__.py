@@ -1,4 +1,5 @@
 from anvil import *
+import anvil.js
 import anvil.server
 
 from ._anvil_designer import KnowledgeTemplate
@@ -21,6 +22,15 @@ class Knowledge(KnowledgeTemplate):
         self.no_sources.visible = not d["sources"]
         self.src_panel.add_event_handler("x-deleted", self._deleted)
         self.refuse_panel.add_event_handler("x-remove", self._remove)
+        grounded = a.get("gaps") == "grounded"
+        for el, on in ((self.gaps_approved, not grounded), (self.gaps_grounded, grounded)):
+            node = anvil.js.get_dom_node(el)
+            setattr(node, "checked", on)
+            setattr(node, "disabled", not self.can_edit)
+        live = d.get("live") or {}
+        self.gaps_note.text = ("The studio PC is online with an AI key: gap answers work right now." if live.get("llm")
+                               else "Gap answers need the studio PC online with its own AI key. Until then the agent "
+                                    "says it has no approved answer yet, as usual.")
         for c in (self.scope_en, self.scope_fr):
             c.enabled = self.can_edit
         for c in (self.add_button, self.save_button, self.refuse_add):
@@ -50,7 +60,8 @@ class Knowledge(KnowledgeTemplate):
     @handle("save_button", "click")
     def save_button_click(self, **event_args):
         r = state.call("update_agent", self.page.agent_id,
-                       {"scope_en": self.scope_en.text, "scope_fr": self.scope_fr.text, "refuse": self.refuse})
+                       {"scope_en": self.scope_en.text, "scope_fr": self.scope_fr.text, "refuse": self.refuse,
+                        "gaps": "grounded" if getattr(anvil.js.get_dom_node(self.gaps_grounded), "checked") else "approved"})
         if r:
             state.toast("Saved", "ok")
             self.page.reload()

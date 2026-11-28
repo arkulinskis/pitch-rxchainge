@@ -1,9 +1,10 @@
 from anvil import *
+import anvil.js
 
 from ._anvil_designer import AdminTemplate
 from ... import state
 
-TABS = ["overview", "feedback", "users", "demo"]
+TABS = ["overview", "feedback", "users", "demo", "live"]
 
 
 class Admin(AdminTemplate):
@@ -15,9 +16,9 @@ class Admin(AdminTemplate):
         self.tab = args[0] if args and args[0] in TABS else "overview"
         self._filter = "new"
         parts = {"overview": self.overview_part, "feedback": self.feedback_part,
-                 "users": self.users_part, "demo": self.demo_part}
+                 "users": self.users_part, "demo": self.demo_part, "live": self.live_part}
         tabs = {"overview": self.tab_overview, "feedback": self.tab_feedback,
-                "users": self.tab_users, "demo": self.tab_demo}
+                "users": self.tab_users, "demo": self.tab_demo, "live": self.tab_live}
         for name in TABS:
             parts[name].visible = name == self.tab
             tabs[name].classes["on"] = name == self.tab
@@ -82,6 +83,39 @@ class Admin(AdminTemplate):
     @handle("search_button", "click")
     def search_button_click(self, **event_args):
         self._users(self.search_box.text)
+
+    # ---- the live face (studio PC)
+    def _live(self):
+        d = state.call("admin_live")
+        if d is None:
+            return
+        if d["online"]:
+            self.live_status.text = "Online: %s, %s of %s in use" % (
+                d["host"] or "the studio PC", d["busy"], state.plural(d["max"], "seat"))
+            ready = [f["label"] for f in d["faces"] if f["ready"]]
+            self.live_detail.text = "Faces ready: %s. Speech-to-text: %s. AI key for gap answers: %s. Sessions end after %d s of quiet or %d min. %s served since it started.%s" % (
+                ", ".join(ready) or "none this app knows", d["stt"] or "off", "yes" if d["llm"] else "no", d["idle"],
+                d["session"] // 60, state.plural(d["served"], "visitor"),
+                " (Stand-in test face, not the real one.)" if d["stage"] == "fake" else "")
+        else:
+            self.live_status.text = "Offline"
+            self.live_detail.text = ("Last seen %s." % state.ago(d["seen"])) if d["seen"] else \
+                "It hasn't connected yet. On the PC: put this app's server Uplink key in agent-face/.env, then start it."
+        self.live_status.role = ["ad-live-status", "on" if d["online"] else "off"]
+        self.live_relay.text = {
+            "ok": "Relay: Cloudflare is set up, so phones on mobile data and strict office networks can connect.",
+            "not set": "Relay: not set up. Visitors on mobile data or strict networks may not get video. Add the App Secrets cf_turn_key_id and cf_turn_api_token (Cloudflare dashboard, Realtime, TURN).",
+        }.get(d["relay"], "Relay: Cloudflare didn't answer just now. It is tried again in two minutes.")
+        setattr(anvil.js.get_dom_node(self.demo_gaps), "checked", bool(d["demo_gaps"]))
+
+    @handle("live_refresh", "click")
+    def live_refresh_click(self, **event_args):
+        self._live()
+
+    def demo_gaps_change(self, event):
+        on = bool(getattr(anvil.js.get_dom_node(self.demo_gaps), "checked"))
+        if state.call("set_demo_gaps", on):
+            state.toast("Demo guides fill gaps" if on else "Demo guides stay with approved answers", "ok")
 
     # ---- demo data
     def _demo(self):

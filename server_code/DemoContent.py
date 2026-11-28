@@ -27,7 +27,7 @@ TEMPLATES = {
         "refuse": ["allergy advice", "booking on your behalf"],
         "face": {"skin": "#EBB897", "hair": "#4A2E1F", "hairStyle": "bob", "eyes": "#3B2A20", "brows": "soft",
                  "glasses": "round", "accessory": "earrings", "shirt": "#B0007A", "bg": "#F8E3F0",
-                 "voice": {"rate": 1, "pitch": 1.1}},
+                 "voice": {"rate": 1, "pitch": 1.1}, "photo": "mireille"},
         "sources": [
             ("Hélène's classics notes", "notes",
              "Schwartz's on Saint-Laurent Boulevard has been slicing Montréal smoked meat since 1928. Regulars order "

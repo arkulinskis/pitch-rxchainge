@@ -40,7 +40,7 @@ class Demo(DemoTemplate):
         router.replace("demo", self.slug)
         self.guide_panel.items = [{"i": n, "name": g["name"], "face": g["face"], "on": g["on"]}
                                   for n, g in enumerate(self.guides)]
-        self.chat.setup(r["agent"], self.slug, "live", lang="en")
+        self.chat.setup(r["agent"], self.slug, "live", lang="en", strict=True)
         state.set_attr(self.public_link, "href", router.href("talk", self.slug))
         self.i, self.ran = 0, set()
         self._draw()

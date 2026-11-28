@@ -16,6 +16,11 @@
       </div>
     </div>
     <div class="lk-controls">
+      <div class="lk-group lk-photo"><h2 class="tb-h3">Photo-real live face</h2>
+        <p class="muted small">A photo-real face on live video, lip-synced with a natural voice. Visitors see it when the studio PC is online; the rest of the time they get the drawn face below. Applies as soon as you save, no need to publish.</p>
+        <anvil-component type="RepeatingPanel" name="p_photo" prop:item_template="Agent_Studio.Items.Pick" prop:role='["lk-picks"]'></anvil-component>
+        <div class="lk-photo-row" anvil:name="photo_row"><img class="lk-photo-img" anvil:name="photo_img" alt=""><anvil-component type="Label" name="photo_note" prop:role='["fine-print"]'></anvil-component></div>
+      </div>
       <div class="lk-group"><h2 class="tb-h3" id="lk-skin">Skin</h2>
         <anvil-component type="RepeatingPanel" name="p_skin" prop:item_template="Agent_Studio.Items.Pick" prop:role='["lk-picks"]'></anvil-component></div>
       <div class="lk-group"><h2 class="tb-h3">Hair</h2>

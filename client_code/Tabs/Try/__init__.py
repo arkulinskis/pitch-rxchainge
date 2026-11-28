@@ -4,7 +4,8 @@ from ._anvil_designer import TryTemplate
 from ... import router, state
 
 KIND = {"answer": "Matched an approved topic", "unknown": "No approved topic fits: logged as a gap",
-        "refused": "A refused subject: polite no", "greeting": "A greeting"}
+        "refused": "A refused subject: polite no", "greeting": "A greeting",
+        "generated": "No approved topic fits: phrased from approved material, logged for review"}
 
 
 class Try(TryTemplate):
@@ -21,6 +22,9 @@ class Try(TryTemplate):
                 "expert_name": a["expert_name"],
                 "suggest_en": [t["question_en"] for t in approved if t["question_en"]][:4],
                 "suggest_fr": [t["question_fr"] for t in approved if t["question_fr"]][:4]}
+        photo = (a["face"] or {}).get("photo")
+        ready = [f for f in (d.get("live") or {}).get("faces", []) if f["key"] == photo and f["ready"]]
+        view["live"] = {"photo": photo, "poster": ready[0]["poster"], "on": True} if ready else {}
         self.chat.setup(view, page.agent_id, "preview")
         self.count_label.text = "%s approved right now" % state.plural(len(approved), "topic")
         self.last_label.visible = False

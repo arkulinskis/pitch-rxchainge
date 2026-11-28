@@ -146,3 +146,21 @@ class _Session(object):
 
 
 session = _Session()
+
+
+class _Caller(object):
+    def __init__(self, type_="browser", trusted=False):
+        self.type, self.is_trusted = type_, trusted
+
+
+class _Context(object):
+    def __init__(self):
+        self.type, self.remote_caller, self.background_task_id = "server_module", _Caller(), None
+
+
+context = _Context()
+
+
+def as_pc(flag=True):
+    """Tests: the next calls come from Uplink code holding the server key (trusted), or from a browser again."""
+    context.remote_caller = _Caller("uplink", True) if flag else _Caller()

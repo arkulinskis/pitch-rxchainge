@@ -19,6 +19,12 @@ demo content is three invented guides to Montréal restaurants; the studio works
 - Public agent page `#talk/<slug>`: the agent's live face (blinks, glances at the pointer, lip-syncs), English /
   Français switch, optional voice (the browser's own speech), suggested questions, the conversation, and who approved
   the answers. Unknown questions get "I don't know yet, passed on to <expert>"; refused subjects get a polite no.
+- **Live face** (2026-11-28): on agents with a photo-real face, while the studio PC is online, the talk page shows a
+  still of that face and **Start live face**. It opens live video (WebRTC, about 2 s): the face says the approved
+  greeting and then every reply out loud, lips in sync, in English or French. **Hold to speak** (or tap, speak, tap)
+  asks a question by voice; typing still works. Sound switch, a Live badge, **End live face**; the session also ends
+  when the tab closes, after 2.5 minutes of quiet or after 10 minutes. With the PC off, the page is exactly as before
+  (drawn face). Works on the public page, in Try it and in presenter mode. How it's wired: [pc/README.md](pc/README.md).
 - **"Why this answer?"** under every agent reply (EN/FR): the matched approved topic, who approved it and when, the
   version it answers from (or "preview"), the sources it was drafted from, and the match strength with the shared
   words; refusals name the refused-subject rule, unknowns say they were logged for the expert.
@@ -36,7 +42,12 @@ demo content is three invented guides to Montréal restaurants; the studio works
     live" checklist with progress, the expert (invite / change / remove by email), questions asked and unanswered.
   - *Face & voice*: the avatar studio. Live preview, skin, hair style and colour, eyes, brows, glasses, accessory,
     top, background, Shuffle, voice speed and pitch, "Say hello" / "Dis bonjour", undo, save.
+    **Photo-real live face**: choose a photo face (Mireille for now) or "Drawn face only", with a line saying
+    whether the studio PC has it ready; applies on save, no publish needed.
   - *Knowledge*: sources (paste or upload .txt/.md; language detected), scope in both languages, refused subjects.
+    **When no approved answer fits**: "Say so and pass the question on" (default) or "Answer from approved material,
+    then review" (gap answers: an AI model phrases a reply from the approved answers and sources only, the visitor
+    sees "Not yet reviewed", and the question stays open in Topics with what was said).
   - *Topics*: every question + answer in both languages with its status (draft, in review, changes asked, approved),
     filter, the topic editor (EN | FR columns, "Draft from sources" per language naming the sources used, keywords,
     save, send for review, approve, ask for changes with a note, delete), and "Asked, not answered" (repeats grouped
@@ -57,6 +68,12 @@ demo content is three invented guides to Montréal restaurants; the studio works
 - Editing an approved answer sends it back to draft. Approval needs both languages.
 - Once an expert is invited, only they can approve; with no expert the owner approves, marked "owner, no expert yet".
 - Experts edit and approve but can't publish or delete; viewers (demo agents) only look.
+- The live face only ever speaks what the server sends it: approved words, or (if the owner switched gap answers on)
+  a reply marked "Not yet reviewed". Approved answers always come first and never go to an AI model. Demo guides fill
+  gaps only if an admin allows it (Admin > Live face); presenter mode never does.
+
+**Admins**: *Admin > Live face* shows the studio PC (online, faces ready, seats in use, speech-to-text, AI key), whether
+the Cloudflare relay is set up, and the demo-guides gap switch.
 
 **The brain** (`server_code/Engine.py`, no AI service, no key): language guess, accent-free tokens with EN+FR stop
 words and a small stemmer, topic matching by weighted word overlap, refused-subject check, greeting detection, and

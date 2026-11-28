@@ -2,6 +2,7 @@
 // node tools/live/drive.mjs <url> <steps.json> <outdir>   (outdir gets log.txt, screenshots and a fresh Chrome profile)
 // steps: [{wait: ms} | {eval: "js"} | {shot: "name", full: true} | {waitFor: "js expr", timeout: ms}]
 // env WINDOW="390,844" sets the window size (default 1280,1000); SCALE=2 takes full-page shots at 2x pixels.
+// env CHROME_FLAGS="--flag-a|--flag-b=value" adds Chrome flags (fake camera/microphone for tools/live_e2e.py).
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -16,7 +17,8 @@ fs.mkdirSync(outDir, { recursive: true });
 const port = process.env.CDP_PORT ? +process.env.CDP_PORT : 9300 + Math.floor(Math.random() * 500);
 const chrome = process.env.CDP_PORT ? { kill() {} } : spawn('C:/Program Files/Google/Chrome/Application/chrome.exe', [
   '--headless=new', '--disable-gpu', `--remote-debugging-port=${port}`, `--user-data-dir=${path.resolve(outDir, 'profile')}`,
-  `--window-size=${process.env.WINDOW || '1280,1000'}`, '--no-first-run', '--disable-extensions', 'about:blank'], { stdio: 'ignore' });
+  `--window-size=${process.env.WINDOW || '1280,1000'}`, '--no-first-run', '--disable-extensions',
+  ...(process.env.CHROME_FLAGS ? process.env.CHROME_FLAGS.split('|') : []), 'about:blank'], { stdio: 'ignore' });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const log = [];
 const say = s => { log.push(s); console.log(s); };

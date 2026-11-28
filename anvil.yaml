@@ -114,6 +114,11 @@ db_schema:
         width: 200
       name: is_demo
       type: bool
+    - admin_ui:
+        order: 22
+        width: 200
+      name: gaps
+      type: string
     indexes: []
     server: full
     title: Agents
@@ -187,6 +192,11 @@ db_schema:
         width: 200
       name: is_demo
       type: bool
+    - admin_ui:
+        order: 10
+        width: 200
+      name: reply
+      type: string
     indexes: []
     server: full
     title: Questions asked
@@ -611,7 +621,7 @@ metadata:
 name: Agent Studio
 native_deps:
   head_html: |
-    <script src="_/theme/legal-kit.js?v=1ef0581b66"></script>
+    <script src="_/theme/legal-kit.js?v=0cdcd817a1"></script>
     <!-- seo:start (APP_MAKER/seo: edit seo/apps/pitchrxchainge.json and run seo.py, not here) -->
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
     <meta name="keywords" content="expert approved chatbot, ai avatar builder, bilingual chatbot english french, talking avatar agent, knowledge base chatbot with approval, chatbot that doesn&#x27;t make things up, montreal restaurant guide chatbot, faq agent with versions and rollback, agent builder for experts, ai face for customer questions">
@@ -659,10 +669,11 @@ native_deps:
 
     <!-- Prepsto feedback panel: every "Submit feedback" link and button opens it (it is the only feedback channel). No floating button, no cookies, nothing loads until it is opened. Codes: APP_MAKER/prepsto-links.json -->
     <script src="https://prepsto.com/_/theme/widget.js" data-prepsto="strzmf4" data-button="false" data-label="Submit feedback" async></script>
-    <link rel="stylesheet" href="_/theme/icons.css?v=8f508d76cd">
-    <link rel="stylesheet" href="_/theme/app.css?v=aefa2d6c0f">
+    <link rel="stylesheet" href="_/theme/icons.css?v=10cde6d0ea">
+    <link rel="stylesheet" href="_/theme/app.css?v=127e78fad4">
     <script src="_/theme/as-face.js?v=85377162c8"></script>
-    <script src="_/theme/app-kit.js?v=3a1ad105d5"></script>
+    <script src="_/theme/as-live.js?v=e956958937"></script>
+    <script src="_/theme/app-kit.js?v=7da6cc005e"></script>
 package_name: Agent_Studio
 runtime_options:
   client_version: '3'

@@ -54,8 +54,10 @@
           <anvil-component type="Label" name="live_status" prop:role='["ad-live-status"]'></anvil-component>
           <anvil-component type="Label" name="live_detail" prop:role='["fine-print"]'></anvil-component>
           <anvil-component type="Label" name="live_relay" prop:role='["fine-print"]'></anvil-component>
+          <anvil-component type="Label" name="live_seats" prop:role='["fine-print"]' prop:visible="false"></anvil-component>
           <div class="ui-row">
             <anvil-component type="Button" name="live_refresh" prop:text="Check again" prop:role='["btn", "ic-refresh"]'></anvil-component>
+            <anvil-component type="Button" name="live_kick" prop:text="End all live sessions" prop:role='["btn", "btn-danger"]' prop:visible="false"></anvil-component>
           </div>
         </div>
         <div class="ui-card ui-narrow ad-live">

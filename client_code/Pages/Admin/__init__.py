@@ -104,6 +104,16 @@ class Admin(AdminTemplate):
             self.live_detail.text = ("Last seen %s." % state.ago(d["seen"])) if d["seen"] else \
                 "It hasn't connected yet. On the PC: put this app's server Uplink key in agent-face/.env, then start it."
         self.live_status.role = ["ad-live-status", "on" if d["online"] else "off"]
+        seats = d.get("seats") or []
+        busy = d["online"] and (d["busy"] or seats)
+        self.live_seats.visible = bool(busy)
+        if seats:
+            self.live_seats.text = "In use: " + "; ".join(
+                "%s (%s, started %s)" % (x["agent"] or "an agent", "Try tab" if x["mode"] == "preview" else "talk page",
+                                         state.ago(x["at"])) for x in seats)
+        elif busy:
+            self.live_seats.text = "In use by a session this app didn't record (started before this update). "                                    "It ends by itself after %d s of quiet." % d["idle"]
+        self.live_kick.visible = bool(seats)
         self.live_relay.text = {
             "ok": "Relay: Cloudflare is set up, so phones on mobile data and strict office networks can connect.",
             "not set": "Relay: not set up. Visitors on mobile data or strict networks may not get video. Add the App Secrets cf_turn_key_id and cf_turn_api_token (Cloudflare dashboard, Realtime, TURN).",
@@ -119,6 +129,17 @@ class Admin(AdminTemplate):
             setattr(node, "disabled", not ready.get(key, True))
         if not ready.get("web_search", True):
             anvil.js.get_dom_node(self.dt_web_label).textContent = "Web search (add the App Secret tavily_api_key first)"
+
+    @handle("live_kick", "click")
+    def live_kick_click(self, **event_args):
+        if not confirm("Whoever is on the live face now loses the video (their chat keeps working). The seat is free "
+                       "straight away.", title="End all live sessions?",
+                       buttons=[("Cancel", False), ("End them", True)], role="app-dialog"):
+            return
+        r = state.call("admin_end_live")
+        if r:
+            state.toast("Ended %s. Seats in use: %s" % (state.plural(r["ended"], "session"), r["busy"]), "ok")
+            self._live()
 
     @handle("live_refresh", "click")
     def live_refresh_click(self, **event_args):

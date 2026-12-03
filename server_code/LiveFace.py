@@ -307,6 +307,7 @@ def live_connect(ref, mode="live", sdp="", lang=""):
             _pc("face_pc_close", old["sid"])
         except Away:
             pass
+        _seat_drop(old["sid"])
         _drop()
     try:
         r = _pc("face_pc_offer", {"sdp": sdp, "avatar": key, "ice": ice_servers()})
@@ -315,6 +316,7 @@ def live_connect(ref, mode="live", sdp="", lang=""):
     if not isinstance(r, dict) or not r.get("sid") or not r.get("sdp"):
         return C.fail(BUSY if isinstance(r, dict) and r.get("error") == "busy" else OFFLINE)
     _put("live", {"sid": r["sid"], "agent": a.get_id(), "mode": mode, "at": C.iso(C.now())})
+    _seat_add(r["sid"], a, mode)
     return C.ok(sdp=r["sdp"], idle=_int(r.get("idle"), 150), max=_int(r.get("max"), 600))
 
 
@@ -403,8 +405,68 @@ def live_end():
             _pc("face_pc_close", s["sid"])
         except Away:
             pass
+        _seat_drop(s["sid"])
     _drop()
     return C.ok()
+
+
+# ---------------------------------------------------------------- who holds a seat (so an admin can free it)
+SEATS_KEY = "live_seats"
+SEAT_KEEP_S = 2 * 3600        # longer than any session lasts (the PC ends them after 10 min)
+
+
+def _seats():
+    v = C.get_setting(SEATS_KEY, [])
+    now = C.now()
+    out = []
+    for x in v if isinstance(v, list) else []:
+        try:
+            if isinstance(x, dict) and x.get("sid") and                     (now - dt.datetime.fromisoformat(x.get("at") or "")).total_seconds() < SEAT_KEEP_S:
+                out.append(x)
+        except ValueError:
+            pass
+    return out
+
+
+def _seat_add(sid, a, mode):
+    seats = [x for x in _seats() if x["sid"] != sid] + [
+        {"sid": C.text(sid, 80), "agent": C.text(a["name"] or "", 80), "mode": mode, "at": C.iso(C.now())}]
+    C.set_setting(SEATS_KEY, seats[-12:])
+
+
+def _seat_drop(sid):
+    seats = _seats()
+    if any(x["sid"] == sid for x in seats):
+        C.set_setting(SEATS_KEY, [x for x in seats if x["sid"] != sid])
+
+
+def seats_view():
+    """For Admin: the live sessions this app opened and hasn't seen end (no session ids leave the server)."""
+    return [{"agent": x.get("agent") or "", "mode": x.get("mode") or "live", "at": x.get("at") or ""} for x in _seats()]
+
+
+@anvil.server.callable(require_user=True)
+def admin_end_live():
+    """Admin: end every live face session (frees the seat when a visitor, or a forgotten tab, holds it)."""
+    C.require_admin()
+    seats = _seats()
+    ended = 0
+    for x in seats:
+        try:
+            _pc("face_pc_close", x["sid"])
+            ended += 1
+        except Away:
+            break
+    C.set_setting(SEATS_KEY, [])
+    try:  # the seat count Admin shows, fresh from the PC instead of its next heartbeat
+        st_now = _pc("face_pc_status")
+        st = pc_state()
+        if isinstance(st_now, dict) and st:
+            st["busy"] = _int(st_now.get("busy"))
+            C.set_setting(PC_KEY, st)
+    except Away:
+        pass
+    return C.ok(ended=ended, busy=_int(pc_state().get("busy")))
 
 
 # ---------------------------------------------------------------- filling a gap (optional, off by default)
@@ -481,7 +543,7 @@ def admin_live():
             "idle": _int(st.get("idle"), 150), "session": _int(st.get("session"), 600), "served": _int(st.get("served")),
             "relay": relay, "faces": studio_view()["faces"], "demo_gaps": bool(C.get_setting("demo_gaps", False)),
             "demo_mode": gap_mode_demo(), "demo_tools": list(C.get_setting("demo_tools", []) or []),
-            "tools": _tools_catalog()}
+            "tools": _tools_catalog(), "seats": seats_view() if online else []}
 
 
 def gap_mode_demo():

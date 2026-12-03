@@ -331,6 +331,11 @@ def _pc_generate(sid, pack, question, lang="en", history=None):
     return PC["gen"]
 
 
+@fake_pc("face_pc_status")
+def _pc_status():
+    return {"busy": 0}
+
+
 @fake_pc("face_pc_result")
 def _pc_result(jid):
     return PC["more"].pop(0) if PC["more"] else None
@@ -400,6 +405,21 @@ PC["gone"] = False
 ok(call("live_connect", "demo-classics", "live", SDP, "en"))
 ok(call("live_end"))
 assert PC["calls"][-1] == ("face_pc_close", ("sid-1",))
+assert L._seats() == [], "an ended session frees its seat record"
+# an admin can end whoever holds the seat
+ok(call("live_connect", "demo-classics", "live", SDP, "en"))
+assert [x["sid"] for x in L._seats()] == ["sid-1"]
+as_user(admin)
+al = call("admin_live")
+assert al["seats"] and al["seats"][0]["agent"] and "sid" not in json.dumps(al["seats"]), "no session ids reach the browser"
+r = ok(call("admin_end_live"))
+assert r["ended"] == 1 and r["busy"] == 0 and ("face_pc_close", ("sid-1",)) in PC["calls"][-3:]
+assert L._seats() == [] and call("admin_live")["seats"] == []
+as_user(ana)
+assert denied("admin_end_live"), "admins only"
+as_user(None)
+assert denied("admin_end_live")
+ok(call("live_end"))
 assert ok(call("talk_ask", "demo-classics", "Hello", "en"))["reply"]["face"] == ""
 
 # the relay: Cloudflare TURN, when the two App Secrets are there

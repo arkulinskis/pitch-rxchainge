@@ -1,19 +1,19 @@
 ---
 custom_component: true
 events:
-  - name: asked
-    description: A question was answered (the reply dict is in `reply`)
-    parameters:
-      - name: reply
-toolbox_item:
-  title: Agent chat
-  group: Agent Studio
-help_text: |
+- description: A question was answered (the reply dict is in `reply`)
+  name: asked
+  parameters:
+  - name: reply
+help_text: |-
   Talk to an agent: its face, English/French switch, voice switch, suggested questions, the conversation and the
   question box. Call setup(view, ref, mode) with the agent's public view (get_public_agent or the editor's data),
   ref = slug ("live") or agent id ("preview": the editor's Try tab). When the view says the agent's photo-real face
   is available (view["live"]["on"]), the chat offers "Start live face": live video from the studio PC that speaks
   every reply, plus a hold-to-speak button.
+toolbox_item:
+  group: Agent Studio
+  title: Agent chat
 ---
 <div class="as-chat-root">
   <div class="as-chat" anvil:name="box">

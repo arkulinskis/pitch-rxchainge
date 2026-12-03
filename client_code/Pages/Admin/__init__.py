@@ -5,6 +5,7 @@ from ._anvil_designer import AdminTemplate
 from ... import state
 
 TABS = ["overview", "feedback", "users", "demo", "live"]
+DEMO_TOOLS = ("pass_to_expert", "place_details", "search_sources", "web_search")
 
 
 class Admin(AdminTemplate):
@@ -107,16 +108,28 @@ class Admin(AdminTemplate):
             "ok": "Relay: Cloudflare is set up, so phones on mobile data and strict office networks can connect.",
             "not set": "Relay: not set up. Visitors on mobile data or strict networks may not get video. Add the App Secrets cf_turn_key_id and cf_turn_api_token (Cloudflare dashboard, Realtime, TURN).",
         }.get(d["relay"], "Relay: Cloudflare didn't answer just now. It is tried again in two minutes.")
-        setattr(anvil.js.get_dom_node(self.demo_gaps), "checked", bool(d["demo_gaps"]))
+        mode = d.get("demo_mode") or ""
+        for el, val in ((self.demo_off, ""), (self.demo_gaps, "grounded"), (self.demo_open, "open")):
+            setattr(anvil.js.get_dom_node(el), "checked", mode == val)
+        ready = {t["key"]: t["ready"] for t in d.get("tools") or []}
+        on = set(d.get("demo_tools") or [])
+        for key in DEMO_TOOLS:
+            node = anvil.js.get_dom_node(getattr(self, "dt_" + key))
+            setattr(node, "checked", key in on)
+            setattr(node, "disabled", not ready.get(key, True))
+        if not ready.get("web_search", True):
+            anvil.js.get_dom_node(self.dt_web_label).textContent = "Web search (add the App Secret tavily_api_key first)"
 
     @handle("live_refresh", "click")
     def live_refresh_click(self, **event_args):
         self._live()
 
-    def demo_gaps_change(self, event):
-        on = bool(getattr(anvil.js.get_dom_node(self.demo_gaps), "checked"))
-        if state.call("set_demo_gaps", on):
-            state.toast("Demo guides fill gaps" if on else "Demo guides stay with approved answers", "ok")
+    def demo_ai_change(self, event):
+        mode = "open" if getattr(anvil.js.get_dom_node(self.demo_open), "checked") else             "grounded" if getattr(anvil.js.get_dom_node(self.demo_gaps), "checked") else ""
+        tools = [k for k in DEMO_TOOLS if getattr(anvil.js.get_dom_node(getattr(self, "dt_" + k)), "checked")]
+        if state.call("set_demo_ai", mode, tools):
+            state.toast({"open": "Demo guides answer freely, with %d tool%s" % (len(tools), "" if len(tools) == 1 else "s"),
+                         "grounded": "Demo guides fill gaps from approved material"}.get(mode, "Demo guides stay with approved answers"), "ok")
 
     # ---- demo data
     def _demo(self):

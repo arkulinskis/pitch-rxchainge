@@ -34,8 +34,16 @@
       </div>
       <h3 class="tb-h3 kn-refuse-h">When no approved answer fits</h3>
       <div class="kn-gaps" role="radiogroup" aria-label="When no approved answer fits">
-        <label class="ui-check kn-gap"><input type="radio" name="kn-gaps" value="approved" anvil:name="gaps_approved"><span><b>Say so and pass the question on</b><small>The agent only ever repeats approved answers. The question lands in Topics for the expert.</small></span></label>
-        <label class="ui-check kn-gap"><input type="radio" name="kn-gaps" value="grounded" anvil:name="gaps_grounded"><span><b>Answer from approved material, then review</b><small>An AI model phrases a reply from the approved answers and sources only, marked "not yet reviewed" for the visitor and logged for the expert. Approved answers still come first, word for word.</small></span></label>
+        <label class="ui-check kn-gap"><input type="radio" name="kn-gaps" value="approved" anvil:name="gaps_approved" anvil:on-dom:change="self.gaps_change"><span><b>Say so and pass the question on</b><small>The agent only ever repeats approved answers. The question lands in Topics for the expert.</small></span></label>
+        <label class="ui-check kn-gap"><input type="radio" name="kn-gaps" value="grounded" anvil:name="gaps_grounded" anvil:on-dom:change="self.gaps_change"><span><b>Answer from approved material, then review</b><small>An AI model phrases a reply from the approved answers and sources only, marked "not yet reviewed" for the visitor and logged for the expert. Approved answers still come first, word for word.</small></span></label>
+        <label class="ui-check kn-gap"><input type="radio" name="kn-gaps" value="open" anvil:name="gaps_open" anvil:on-dom:change="self.gaps_change"><span><b>Answer freely, then review</b><small>The AI model may also use its general knowledge and the tools below. It says when it isn't sure, and every such answer is marked "not yet reviewed" and logged for the expert. Approved answers still come first, word for word.</small></span></label>
+      </div>
+      <div class="kn-tools" anvil:name="tools_box">
+        <h3 class="tb-h3">Tools the AI may use</h3>
+        <label class="ui-check kn-gap"><input type="checkbox" anvil:name="tool_pass_to_expert"><span><b>Pass to the expert</b><small>When the visitor wants a person, or it can't answer: the question goes to the expert's queue.</small></span></label>
+        <label class="ui-check kn-gap"><input type="checkbox" anvil:name="tool_place_details"><span><b>Place details</b><small>Address, opening hours, phone and website from OpenStreetMap.</small></span></label>
+        <label class="ui-check kn-gap"><input type="checkbox" anvil:name="tool_search_sources"><span><b>Search the sources</b><small>Finds the passages of this agent's sources that fit the question.</small></span></label>
+        <label class="ui-check kn-gap"><input type="checkbox" anvil:name="tool_web_search"><span><b>Web search</b><small anvil:name="web_note">Searches the web and answers from what it finds.</small></span></label>
       </div>
       <anvil-component type="Label" name="gaps_note" prop:role='["fine-print"]'></anvil-component>
       <div class="ui-row end kn-save">

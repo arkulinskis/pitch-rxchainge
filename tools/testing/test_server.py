@@ -465,7 +465,55 @@ assert al["online"] and al["relay"] == "ok" and al["demo_gaps"] and al["host"] =
 as_user(None)
 assert ok(call("talk_ask", "demo-classics", "Which tram goes to the port?", "en"))["reply"]["kind"] == "generated"
 assert ok(call("talk_ask", "demo-classics", "Which tram goes to the port?", "en", "live", True))["reply"]["kind"] == "unknown"
+# answering freely, with tools: the PC's model asks, this app runs the tool (Tools.py)
+import anvil.http as H
+assert denied("set_demo_ai", "open", ["search_sources"])
 as_user(admin)
+ok(call("set_demo_ai", "open", ["pass_to_expert", "place_details", "search_sources", "web_search", "rm -rf"]))
+al = call("admin_live")
+assert al["demo_mode"] == "open" and "rm -rf" not in al["demo_tools"] and len(al["tools"]) == 4
+assert [t for t in al["tools"] if t["key"] == "web_search"][0]["ready"] is False, "web search needs its key"
+as_user(None)
+r = ok(call("talk_ask", "demo-classics", "Which tram runs to the old port on Sunday?", "en"))["reply"]
+assert r["kind"] == "generated" and r["why"]["mode"] == "open"
+pack = last("face_pc_generate")[1]
+names = [t["function"]["name"] for t in pack["tools"]]
+assert pack["mode"] == "open" and names == ["pass_to_expert", "place_details", "search_sources"], names
+tk = pack["ticket"]
+assert denied("face_pc_tool", tk, "search_sources", {"query": "bagel"}), "a browser can't run tools"
+anvil.server.as_pc(True)
+got = call("face_pc_tool", tk, "search_sources", {"query": "bagel"})
+assert got["label"].startswith("Searched the sources") and "bagel" in got["result"].lower(), got
+assert "isn't switched on" in call("face_pc_tool", tk, "web_search", {"query": "x"})["result"]
+assert "invalid" in call("face_pc_tool", dict(tk, agent=new_id), "search_sources", {"query": "x"})["result"], "tampered ticket"
+assert "invalid" in call("face_pc_tool", dict(tk, exp=1), "search_sources", {"query": "x"})["result"], "expired ticket"
+H.REPLIES["https://nominatim.openstreetmap.org/"] = [{"name": "Schwartz's", "type": "restaurant",
+    "address": {"house_number": "3895", "road": "Boulevard Saint-Laurent", "city": "Montréal"},
+    "extratags": {"opening_hours": "Mo-Su 08:00-23:00", "phone": "+1 514 842 4813"}}]
+got = call("face_pc_tool", tk, "place_details", {"name": "Schwartz's"})
+assert "Mo-Su 08:00-23:00" in got["result"] and "Local time now" in got["result"] and "OpenStreetMap" in got["label"]
+assert any("User-Agent" in (c["headers"] or {}) for c in H.CALLS if "nominatim" in c["url"]), "Nominatim wants a User-Agent"
+got = call("face_pc_tool", tk, "pass_to_expert", {"reason": "wants a person"})
+assert got["label"].startswith("Passed to")
+anvil.secrets.SECRETS["tavily_api_key"] = "tvly-test"
+H.REPLIES["https://api.tavily.com/"] = {"results": [{"title": "Hours", "url": "https://example.org/a", "content": "Open daily."}]}
+as_user(admin)
+ok(call("set_demo_ai", "open", ["web_search"]))
+as_user(None)
+ok(call("talk_ask", "demo-classics", "Any tram news this winter?", "en"))
+tk2 = last("face_pc_generate")[1]["ticket"]
+got = call("face_pc_tool", tk2, "web_search", {"query": "Schwartz's news"})
+assert "Open daily." in got["result"] and got["label"] == "Web search: example.org", got
+anvil.server.as_pc(False)
+anvil.secrets.SECRETS.pop("tavily_api_key", None)
+# per agent: free mode and tools are saved and only known tools are kept
+as_user(ana)
+ok(call("update_agent", new_id, {"gaps": "open", "tools": ["place_details", "nope"]}))
+ag = call("get_agent", new_id)
+assert ag["agent"]["gaps"] == "open" and ag["agent"]["tools"] == ["place_details"] and len(ag["tools"]) == 4
+ok(call("update_agent", new_id, {"gaps": "approved", "tools": []}))
+as_user(admin)
+ok(call("set_demo_ai", "", []))
 ok(call("set_demo_gaps", False))
 # the PC leaves
 anvil.server.as_pc(True)

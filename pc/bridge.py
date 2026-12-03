@@ -48,7 +48,8 @@ import sys
 import threading
 import time
 
-VERSION = "1.1.0"
+VERSION = "1.2.0"
+CHECKING = {"en": "One moment, let me check.", "fr": "Un instant, je vérifie."}
 HEARTBEAT_S = 30
 CONNECT_GRACE_S = 40          # an offer that never becomes a call is dropped after this long
 MAX_CLIP_BYTES = 1500000      # about 60 s of compressed speech
@@ -471,26 +472,44 @@ class Bridge:
         if not self.has_llm():
             return None
         from face import brain
+        pack = pack if isinstance(pack, dict) else {}
+        mode = "open" if pack.get("mode") == "open" else "grounded"
         try:
-            b = brain.Brain(agent=pack)
+            b = brain.Brain(agent=pack, mode=mode)
         except Exception as e:
             log("generate: bad agent pack (%s)" % e)
             return None
         if getattr(b, "_client", None) is None or (b.backend != "ollama" and not brain._count_call()):
             return None
         b.history = [m for m in (history or []) if isinstance(m, dict)][-6:]
-        said, first = [], True
+        said, first, used = [], [True], []
+        ticket = pack.get("ticket")
+        if pack.get("tools") and ticket and self._server is not None:
+            b.tools = [t for t in pack["tools"] if isinstance(t, dict)][:6]
+
+            def run_tool(name, args):
+                r = self._server.call("face_pc_tool", ticket, name, args)
+                r = r if isinstance(r, dict) else {}
+                used.append({"name": name, "label": str(r.get("label") or "")})
+                log("tool %s -> %s" % (name, str(r.get("label") or "")[:80]))
+                return r.get("result") or ""
+
+            def on_tool(name):
+                if sid and first[0]:           # a spoken "one moment" while the tool runs (only before any answer)
+                    self.say(sid, CHECKING[lang], lang, True)
+                    first[0] = False
+            b.run_tool, b.on_tool = run_tool, on_tool
         for sentence, info in b._grounded(question, lang):
             if info.get("kind") != "generated":
                 break
             said.append(sentence)
             if sid:
-                self.say(sid, sentence, lang, first)
-                first = False
+                self.say(sid, sentence, lang, first[0])
+                first[0] = False
         if not said:
             return None
         self.stats["generated"] += 1
-        return {"text": " ".join(said), "spoken": bool(sid and self._touch(sid))}
+        return {"text": " ".join(said), "spoken": bool(sid and self._touch(sid)), "tools": used}
 
     # ---- Anvil Uplink
     def connect(self, key, url=None):

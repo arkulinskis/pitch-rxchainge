@@ -84,7 +84,13 @@ def agent_full(a, role):
             "scope_fr": a["scope_fr"] or "", "refuse": list(a["refuse"] or []), "greeting_en": a["greeting_en"] or "",
             "greeting_fr": a["greeting_fr"] or "", "face": a["face"] or {}, "status": a["status"] or "draft",
             "live_version": a["live_version"] or 0, "owner": C.name_of(a["owner"]), "demo": bool(a["is_demo"]),
-            "updated": C.iso(a["updated"]), "gaps": "grounded" if LiveFace.col(a, "gaps") == "grounded" else "approved"}
+            "updated": C.iso(a["updated"]), "gaps": LiveFace.col(a, "gaps") if LiveFace.col(a, "gaps") in LiveFace.GAP_MODES else "approved",
+            "tools": list(LiveFace.col(a, "tools", []) or [])}
+
+
+def _tools_catalog():
+    from . import Tools
+    return Tools.catalog()
 
 
 def checklist(a, n):
@@ -191,7 +197,8 @@ def get_agent(agent_id):
     asked = len(app_tables.asks.search(agent=a, mode="live"))
     return {"agent": agent_full(a, role), "role": role, "can_edit": can_edit(role), "is_owner": role == "owner",
             "counts": n, "checklist": checklist(a, n), "sources": sources, "topics": topics, "versions": versions,
-            "gaps": gaps, "asked": asked, "tones": TONES, "kinds": KINDS, "live": LiveFace.studio_view()}
+            "gaps": gaps, "asked": asked, "tones": TONES, "kinds": KINDS, "live": LiveFace.studio_view(),
+            "tools": _tools_catalog()}
 
 
 FIELDS = {"name": 40, "tagline_en": 120, "tagline_fr": 140, "domain": 60, "tone": 12, "scope_en": 600,
@@ -218,9 +225,15 @@ def update_agent(agent_id, fields):
     a.update(**changes)
     if "gaps" in fields:
         try:  # a newer column, written on its own so an unaccepted schema change can't block the rest
-            a["gaps"] = "grounded" if fields["gaps"] == "grounded" else "approved"
+            a["gaps"] = fields["gaps"] if fields["gaps"] in LiveFace.GAP_MODES else "approved"
         except Exception:
             return C.fail("Saved, except the gap setting: the app's database needs its latest update first.")
+    if "tools" in fields:
+        from . import Tools
+        try:
+            a["tools"] = Tools.clean(fields["tools"] if isinstance(fields["tools"], list) else [])
+        except Exception:
+            return C.fail("Saved, except the tools: accept the app's database update (agents.tools) in Anvil first.")
     return C.ok(agent=agent_full(a, role))
 
 

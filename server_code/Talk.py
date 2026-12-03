@@ -150,7 +150,9 @@ def respond(a, snap, version, mode, question, lang="", strict=False):
         g = LiveFace.generate(a, snap, question, r["lang"], live)
         if g:
             spoken = g["spoken"]
-            r.update(text=g["text"], kind="generated", why=why("generated", version, snap.get("expert_name") or ""))
+            w = why("generated", version, snap.get("expert_name") or "")
+            w.update(tools=g.get("tools") or [], mode=g.get("mode") or "grounded")
+            r.update(text=g["text"], kind="generated", why=w)
     if r["kind"] in ("answer", "unknown", "generated") and not (mode == "preview" and a["is_demo"]):
         row = app_tables.asks.add_row(agent=a, question=question, lang=r["lang"], topic_id=r["topic_id"] or "",
                                       answered=r["kind"] == "answer", version=version, mode=mode, resolved=False,

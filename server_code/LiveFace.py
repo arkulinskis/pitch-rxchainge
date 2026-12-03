@@ -7,7 +7,8 @@ the server keeps, and from then on the server can ask it to
     face_pc_offer     open a seat for one visitor: WebRTC offer in, answer out (video + voice then flow PC <-> browser)
     face_pc_say       speak these approved words on that visitor's video
     face_pc_hear      turn a hold-to-speak clip into text
-    face_pc_generate  phrase an answer from approved material only (optional, needs the PC's own AI key)
+    face_pc_generate  phrase a gap answer (optional, needs the PC's AI model): from approved material only, or
+                      freely ("open"), with the tools the owner switched on (Tools.py runs them, on the PC's request)
     face_pc_stop / face_pc_close / face_pc_status
 
 The browser never talks to the PC except for the media itself: every request passes through the callables below,
@@ -158,11 +159,28 @@ def col(row, name, default=""):
         return default
 
 
-def fills_gaps(a):
-    """May this agent phrase an answer from approved material when no approved topic fits?"""
+GAP_MODES = ("grounded", "open")
+
+
+def gap_mode(a):
+    """What this agent does when no approved topic fits: "" (say so), "grounded" (AI from approved material only)
+    or "open" (AI from material, tools and general knowledge). Always marked "not yet reviewed"."""
     if a["is_demo"]:
-        return bool(C.get_setting("demo_gaps", False))
-    return col(a, "gaps") == "grounded"
+        return gap_mode_demo()
+    m = col(a, "gaps")
+    return m if m in GAP_MODES else ""
+
+
+def fills_gaps(a):
+    return bool(gap_mode(a))
+
+
+def tools_for(a):
+    """The tools this agent's gap answers may ask for: switched on by its owner (admin for demo guides) AND runnable."""
+    from . import Tools
+    on = C.get_setting("demo_tools", []) if a["is_demo"] else col(a, "tools", [])
+    ready = set(Tools.available())
+    return [n for n in Tools.clean(on if isinstance(on, list) else []) if n in ready]
 
 
 # ---------------------------------------------------------------- the relay (Cloudflare Realtime TURN)
@@ -404,7 +422,14 @@ def generate(a, snap, question, lang, live):
                         "answer_en": t.get("answer_en") or "", "answer_fr": t.get("answer_fr") or ""}
                        for t in (snap.get("topics") or [])][:80],
             "sources": [{"title": s["title"] or "", "body": (s["body"] or "")[:6000]}
-                        for s in app_tables.sources.search(agent=a)][:12]}
+                        for s in app_tables.sources.search(agent=a)][:12],
+            "mode": gap_mode(a) or "grounded"}
+    from . import Tools
+    names = tools_for(a)
+    tk = Tools.ticket(a, names, question, lang) if names else None
+    if tk:
+        pack["tools"] = Tools.specs(names, snap.get("expert_name") or "")
+        pack["ticket"] = tk
     try:
         g = _pc("face_pc_generate", live["sid"] if live else None, pack, question, lang, mem["msgs"][-6:])
     except Away:
@@ -414,7 +439,8 @@ def generate(a, snap, question, lang, live):
         return None
     mem["msgs"] = (mem["msgs"] + [{"role": "user", "content": question}, {"role": "assistant", "content": text}])[-6:]
     _put("live_hist", mem)
-    return {"text": text, "spoken": bool(g.get("spoken"))}
+    used = [C.text(t.get("label"), 120) for t in (g.get("tools") or []) if isinstance(t, dict) and t.get("label")][:4]
+    return {"text": text, "spoken": bool(g.get("spoken")), "tools": used, "mode": pack["mode"]}
 
 
 # ---------------------------------------------------------------- admin
@@ -428,11 +454,39 @@ def admin_live():
             "version": st.get("version") or "", "avatars": list(st.get("avatars") or []), "busy": _int(st.get("busy")),
             "max": _int(st.get("max"), 1), "llm": bool(st.get("llm")), "llm_name": st.get("llm_name") or "", "stt": st.get("stt") or "",
             "idle": _int(st.get("idle"), 150), "session": _int(st.get("session"), 600), "served": _int(st.get("served")),
-            "relay": relay, "faces": studio_view()["faces"], "demo_gaps": bool(C.get_setting("demo_gaps", False))}
+            "relay": relay, "faces": studio_view()["faces"], "demo_gaps": bool(C.get_setting("demo_gaps", False)),
+            "demo_mode": gap_mode_demo(), "demo_tools": list(C.get_setting("demo_tools", []) or []),
+            "tools": _tools_catalog()}
+
+
+def gap_mode_demo():
+    """The demo guides' gap mode (Admin > Live face); before modes existed it was an on/off switch."""
+    m = C.get_setting("demo_gaps_mode", None)
+    if m is None:
+        m = "grounded" if C.get_setting("demo_gaps", False) else ""
+    return m if m in GAP_MODES else ""
+
+
+def _tools_catalog():
+    from . import Tools
+    return Tools.catalog()
+
+
+@anvil.server.callable(require_user=True)
+def set_demo_ai(mode, tools):
+    """Admin: what the demo guides do when no approved answer fits, and which tools they may use."""
+    C.require_admin()
+    from . import Tools
+    mode = mode if mode in GAP_MODES else ""
+    C.set_setting("demo_gaps_mode", mode)
+    C.set_setting("demo_gaps", bool(mode))
+    C.set_setting("demo_tools", Tools.clean(tools if isinstance(tools, list) else []))
+    return C.ok(demo_mode=mode, demo_tools=C.get_setting("demo_tools", []))
 
 
 @anvil.server.callable(require_user=True)
 def set_demo_gaps(flag):
     C.require_admin()
     C.set_setting("demo_gaps", bool(flag))
+    C.set_setting("demo_gaps_mode", "grounded" if flag else "")
     return C.ok(demo_gaps=bool(flag))

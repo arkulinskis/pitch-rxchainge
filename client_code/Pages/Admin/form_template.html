@@ -60,8 +60,19 @@
         </div>
         <div class="ui-card ui-narrow ad-live">
           <h3>Demo guides and gaps</h3>
-          <p class="muted">By default the demo guides only repeat approved answers. Switch this on to let them phrase a reply from their approved answers and sources when nothing fits (needs the studio PC online with an AI key). Presenter mode never does this.</p>
-          <label class="ui-check"><input type="checkbox" anvil:name="demo_gaps" anvil:on-dom:change="self.demo_gaps_change"><span>Demo guides may fill gaps from approved material</span></label>
+          <p class="muted">What the demo guides do when no approved answer fits (needs the studio PC online with an AI model). Approved answers always come first; AI answers are marked "not yet reviewed". Presenter mode never uses AI.</p>
+          <div class="kn-gaps" role="radiogroup" aria-label="Demo guides when no approved answer fits">
+            <label class="ui-check"><input type="radio" name="ad-gaps" anvil:name="demo_off" anvil:on-dom:change="self.demo_ai_change"><span>Say so and pass the question on</span></label>
+            <label class="ui-check"><input type="radio" name="ad-gaps" anvil:name="demo_gaps" anvil:on-dom:change="self.demo_ai_change"><span>Answer from approved material only</span></label>
+            <label class="ui-check"><input type="radio" name="ad-gaps" anvil:name="demo_open" anvil:on-dom:change="self.demo_ai_change"><span>Answer freely (general knowledge + tools)</span></label>
+          </div>
+          <p class="muted">Tools the demo guides may use:</p>
+          <div class="kn-gaps">
+            <label class="ui-check"><input type="checkbox" anvil:name="dt_pass_to_expert" anvil:on-dom:change="self.demo_ai_change"><span>Pass to the expert</span></label>
+            <label class="ui-check"><input type="checkbox" anvil:name="dt_place_details" anvil:on-dom:change="self.demo_ai_change"><span>Place details (OpenStreetMap)</span></label>
+            <label class="ui-check"><input type="checkbox" anvil:name="dt_search_sources" anvil:on-dom:change="self.demo_ai_change"><span>Search the sources</span></label>
+            <label class="ui-check"><input type="checkbox" anvil:name="dt_web_search" anvil:on-dom:change="self.demo_ai_change"><span anvil:name="dt_web_label">Web search</span></label>
+          </div>
         </div>
       </div>
 

@@ -65,6 +65,25 @@ Approved answers always come first, word for word. Needs a local model (`FACE_LL
 stays inside `FACE_DAILY_CALLS`). Demo guides do this only if an admin allows it (Admin > Live face); presenter mode
 never does.
 
+## Answering freely, and tools (2026-12-02)
+
+A third gap mode, **Answer freely, then review** (Knowledge tab; Admin > Live face for the demo guides): the model
+may also use general knowledge and the tools the owner switched on. Tools run **in the app** (`server_code/Tools.py`),
+never on the PC: the app hands the PC function specs plus a signed ticket (agent, tools, 2-minute expiry, signed
+with the PC's secret); the model asks for a tool; `bridge.py` calls `face_pc_tool` back over Uplink; the app checks
+the caller, the ticket and the agent's current switches, runs it and returns text for the model and a label for the
+visitor's "Why this answer?" (for example "Place details: Schwartz's (OpenStreetMap)"). While a tool runs the face
+says "One moment, let me check." At most two tool rounds, then it must answer.
+
+| Tool | What it does | Needs |
+|---|---|---|
+| `pass_to_expert` | logs the question as escalated in the audit trail; the expert sees it in Topics | nothing |
+| `place_details` | OpenStreetMap (Nominatim) address, opening hours, phone, website + local time | nothing (1 request/s policy) |
+| `search_sources` | the agent's source paragraphs that share the most words with the query | nothing |
+| `web_search` | Tavily search, top 4 results | App Secret `tavily_api_key` |
+
+Tools work with the local model (`FACE_LLM=ollama`); the Claude engine answers freely but without tools for now.
+
 ## Settings (`agent-face/.env`)
 
 | Name | Default | Meaning |

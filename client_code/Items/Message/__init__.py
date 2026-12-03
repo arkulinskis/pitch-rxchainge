@@ -16,7 +16,9 @@ T: dict = {
            "next_team": "the team", "never": "It only ever repeats answers an expert approved word for word.",
            "gen": "How this was written", "gen_v": "No approved topic fits closely enough, so an AI model phrased this from the approved answers and sources only",
            "gen_rev": "Review", "gen_rev_v": "Not reviewed yet. It is logged for %s, who can turn it into an approved answer",
-           "gen_never": "Approved answers are always used first, word for word."},
+           "gen_never": "Approved answers are always used first, word for word.",
+           "gen_open_v": "No approved topic fits closely enough, so an AI model answered. It may use the sources, tools and general knowledge",
+           "tools": "Checked"},
     "fr": {"btn": "Pourquoi cette réponse?", "hide": "Masquer les détails", "topic": "Sujet reconnu",
            "by": "Approuvé par", "ver": "Répond à partir de", "vnum": "Version publiée %d",
            "preview": "Aperçu : approuvé, pas encore publié", "src": "Rédigé à partir de",
@@ -29,7 +31,9 @@ T: dict = {
            "never": "Il ne répète que des réponses approuvées mot pour mot par un expert.",
            "gen": "Comment c'est rédigé", "gen_v": "Aucun sujet approuvé ne correspond assez : un modèle d'IA a formulé ceci à partir des réponses approuvées et des sources seulement",
            "gen_rev": "Révision", "gen_rev_v": "Pas encore révisé. C'est transmis à %s, qui peut en faire une réponse approuvée",
-           "gen_never": "Les réponses approuvées passent toujours en premier, mot pour mot."},
+           "gen_never": "Les réponses approuvées passent toujours en premier, mot pour mot.",
+           "gen_open_v": "Aucun sujet approuvé ne correspond assez : un modèle d'IA a répondu. Il peut utiliser les sources, des outils et ses connaissances générales",
+           "tools": "Vérifié"},
 }
 
 
@@ -66,8 +70,9 @@ def receipt(why, lang):
         lines = [(L["why_none"], L["why_none_v"]), (L["next"], L["next_v"] % (why.get("expert") or L["next_team"])),
                  (L["ver"], ver)]
     elif k == "generated":
-        lines = [(L["gen"], L["gen_v"]), (L["gen_rev"], L["gen_rev_v"] % (why.get("expert") or L["next_team"])),
-                 (L["ver"], ver)]
+        lines = [(L["gen"], L["gen_open_v"] if why.get("mode") == "open" else L["gen_v"]),
+                 (L["tools"], " · ".join(why.get("tools") or [])),
+                 (L["gen_rev"], L["gen_rev_v"] % (why.get("expert") or L["next_team"])), (L["ver"], ver)]
     else:
         return []
     return [{"term": t, "value": v} for t, v in lines if v]

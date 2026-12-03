@@ -44,16 +44,25 @@ The real face needs the `agent-face` folder next to this repo (LiveTalking + Wav
 5. Optional, for phones on mobile data and strict office networks: **Cloudflare dashboard > Realtime > TURN**, create
    a key, and add the App Secrets `cf_turn_key_id` and `cf_turn_api_token` in Anvil. Admin > Live face then says the
    relay is set up. (Same two secrets as Mafia Camp and Add a Robot.)
-6. Optional, for gap answers (below): put `ANTHROPIC_API_KEY=...` in `agent-face/.env`.
+6. Optional, for gap answers (below): either a local model (`FACE_LLM=ollama`, free, see the Ubuntu worker) or
+   `ANTHROPIC_API_KEY=...` in `agent-face/.env`.
+
+## The Ubuntu worker (local model, no API key)
+
+The same face can run on a Linux machine with an NVIDIA card, answering gaps with a local model through Ollama
+(`qwen3:4b` on a GTX 1070 8 GB, one visitor at a time). `agent-face/tools/pack_worker.py` packs everything into one
+file, and `agent-face/deploy/ubuntu/setup.sh` installs it with a systemd service. Read
+`agent-face/deploy/ubuntu/README.md`. If the card can't hold both the face and the model, `FACE_WORKER_MODE=text`
+(or `python pc/bridge.py --text-only`) runs the model alone: visitors keep the photo still and the chat.
 
 ## Gap answers (off by default)
 
 An agent normally says "I don't have an approved answer for that yet" when nothing approved fits. An owner can switch
 on **Knowledge > When no approved answer fits > Answer from approved material, then review**. Then the app sends the
-question with the agent's approved answers and sources to the PC, Claude phrases a reply from that material only, the
+question with the agent's approved answers and sources to the PC, the PC's model (local Ollama or Claude) phrases a reply from that material only, the
 face speaks it sentence by sentence, the chat marks it *Not yet reviewed*, and it is logged in Topics for the expert.
-Approved answers always come first, word for word. Needs the PC's own Anthropic API key (never a Claude login) and
-stays inside `FACE_DAILY_CALLS`. Demo guides do this only if an admin allows it (Admin > Live face); presenter mode
+Approved answers always come first, word for word. Needs a local model (`FACE_LLM=ollama`) or the PC's own Anthropic API key (never a Claude login; Claude
+stays inside `FACE_DAILY_CALLS`). Demo guides do this only if an admin allows it (Admin > Live face); presenter mode
 never does.
 
 ## Settings (`agent-face/.env`)
@@ -69,7 +78,9 @@ never does.
 | `FACE_STT_MODEL` / `FACE_STT_DEVICE` | `small` / `cpu` | Speech-to-text for hold-to-speak. `cpu` keeps the card for the face. |
 | `FACE_GATHER_SECONDS` | `1.2` | How long the PC looks for network paths before answering a visitor. |
 | `FACE_BIND` | `127.0.0.1` | Who may reach the PC's local web page. |
-| `ANTHROPIC_API_KEY`, `FACE_MODEL`, `FACE_DAILY_CALLS` | | Gap answers only. |
+| `FACE_LLM` | empty | `ollama` = local model, `claude` = Anthropic key. Empty = Claude if a key is set. |
+| `FACE_OLLAMA_MODEL`, `FACE_OLLAMA_CTX` | `qwen3:4b`, `8192` | The local model and its context size. |
+| `ANTHROPIC_API_KEY`, `FACE_MODEL`, `FACE_DAILY_CALLS` | | Gap answers with Claude only. |
 
 A face the app can offer needs three things: an entry in `PHOTO_FACES` in `server_code/LiveFace.py`, a still in
 `theme/assets/faces/<id>.jpg`, and the prepared avatar of the same id on the PC. Its voices: `agent-face/faces/voices.json`.
@@ -86,6 +97,6 @@ A face the app can offer needs three things: an entry in `PHOTO_FACES` in `serve
 ## Files
 
 - `bridge.py`: `Bridge` (seats, time limits, Uplink functions, speech-to-text, gap answers), `LiveStage` (LiveTalking
-  sessions), `FakeStage` (the test card), `attach()` (called by `agent-face/run_face.py`), `quick_gather()` (caps a
+  sessions), `FakeStage` (the test card), `TextStage` (no face, answers only), `attach()` (called by `agent-face/run_face.py`), `quick_gather()` (caps a
   5-second wait inside aiortc that every visitor otherwise paid).
 - App side: `server_code/LiveFace.py`, `theme/assets/as-live.js`, `client_code/live.py`, `client_code/Components/Chat`.

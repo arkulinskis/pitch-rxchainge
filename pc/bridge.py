@@ -18,6 +18,9 @@ Two stages can stand behind the bridge:
               agent-face/run_face.py, which calls attach().
   FakeStage   no GPU, no models: a moving test card. For checking the connection and for the end-to-end test:
               python pc/bridge.py --fake --key <uplink key> [--url ws://localhost:PORT/_/uplink]
+  TextStage   no face at all, only answers from a local model (Ollama): visitors keep the photo still and the
+              chat, and gap answers come from this machine. For a graphics card too small for face + model:
+              python pc/bridge.py --text-only          (reads ../agent-face/.env, FACE_LLM=ollama)
 
 Settings (environment, or agent-face/.env):
   ANVIL_UPLINK_KEY       the app's SERVER Uplink key (Anvil editor: Uplink). Required.
@@ -27,6 +30,8 @@ Settings (environment, or agent-face/.env):
   FACE_SESSION_SECONDS   the longest one session may last (default 600)
   FACE_STT_MODEL         faster-whisper model for hold-to-speak (default small)
   FACE_STT_DEVICE        cpu (default: keeps the GPU for the face) or cuda
+  FACE_LLM               ollama = gap answers from a local model on this machine; claude = ANTHROPIC_API_KEY
+  FACE_OLLAMA_MODEL      the local model (default qwen3:4b)
 """
 import argparse
 import asyncio
@@ -43,7 +48,7 @@ import sys
 import threading
 import time
 
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 HEARTBEAT_S = 30
 CONNECT_GRACE_S = 40          # an offer that never becomes a call is dropped after this long
 MAX_CLIP_BYTES = 1500000      # about 60 s of compressed speech
@@ -140,6 +145,29 @@ class FakeStage:
         self.state.pop(sid, None)
 
 
+class TextStage:
+    """No face: the PC only phrases gap answers (local model). The app sees no faces, so nobody gets live video."""
+    name = "text-only"
+
+    def avatars(self):
+        return []
+
+    async def open(self, avatar):
+        raise Busy()
+
+    def has(self, sid):
+        return False
+
+    def say(self, sid, text, info, interrupt=False):
+        return False
+
+    def stop(self, sid):
+        pass
+
+    async def close(self, sid):
+        pass
+
+
 class LiveStage:
     """The real face: one LiveTalking session per visitor (lip-synced video + Kokoro voice). Needs LiveTalking's
     folder on sys.path and its models loaded, which agent-face/run_face.py does before calling attach()."""
@@ -218,19 +246,33 @@ class Bridge:
     def has_llm(self):
         if os.environ.get("FACE_FAKE_LLM"):
             return True
-        if not os.environ.get("ANTHROPIC_API_KEY"):
-            return False
         try:
-            import anthropic  # noqa: F401
-            from face import brain  # noqa: F401
-            return True
+            from face import brain
         except ImportError:
             return False
+        kind = brain.backend()
+        if kind == "ollama":
+            return brain.local_ready()
+        if kind == "claude":
+            try:
+                import anthropic  # noqa: F401
+                return True
+            except ImportError:
+                return False
+        return False
+
+    def llm_name(self):
+        try:
+            from face import brain
+        except ImportError:
+            return ""
+        kind = brain.backend()
+        return ("local " + brain.OLLAMA_MODEL) if kind == "ollama" else ("Claude " + brain.MODEL) if kind == "claude" else ""
 
     def status(self):
         return {"version": VERSION, "host": socket.gethostname()[:40], "stage": self.stage.name,
                 "avatars": self.stage.avatars(), "busy": len(self.sessions), "max": self.max,
-                "llm": self.has_llm(), "stt": os.environ.get("FACE_STT_MODEL") or "small",
+                "llm": self.has_llm(), "llm_name": self.llm_name(), "stt": os.environ.get("FACE_STT_MODEL") or "small",
                 "idle": self.idle_s, "session": self.max_s,
                 "served": self.stats["sessions"], "up_minutes": int((time.time() - self.stats["started"]) / 60)}
 
@@ -417,9 +459,9 @@ class Bridge:
         return {"text": text, "lang": found}
 
     def generate(self, sid, pack, question, lang="en", history=None):
-        """Fill a gap: Claude phrases an answer ONLY from the approved answers and sources in `pack`, speaking each
-        sentence as it arrives. None = no key, over today's budget, or the model had nothing: the app then says its
-        own "no approved answer yet" line."""
+        """Fill a gap: the AI model (local Ollama or Claude) phrases an answer ONLY from the approved answers and
+        sources in `pack`, speaking each sentence as it arrives. None = no model, over today's Claude budget, or the
+        model had nothing: the app then says its own "no approved answer yet" line."""
         lang = "fr" if lang == "fr" else "en"
         if os.environ.get("FACE_FAKE_LLM"):
             text = "Test answer drawn from the approved material."
@@ -434,7 +476,7 @@ class Bridge:
         except Exception as e:
             log("generate: bad agent pack (%s)" % e)
             return None
-        if getattr(b, "_client", None) is None or not brain._count_call():
+        if getattr(b, "_client", None) is None or (b.backend != "ollama" and not brain._count_call()):
             return None
         b.history = [m for m in (history or []) if isinstance(m, dict)][-6:]
         said, first = [], True
@@ -557,21 +599,43 @@ def attach(aio_app, lt_dir, key, url=None, voices=None):
     return bridge
 
 
+def use_agent_face():
+    """--text-only: borrow agent-face's brain and settings (its .env) without starting the face."""
+    face_dir = pathlib.Path(os.environ.get("FACE_DIR") or pathlib.Path(__file__).resolve().parents[2] / "agent-face")
+    if not (face_dir / "face" / "brain.py").exists():
+        sys.exit("agent-face wasn't found at %s (set FACE_DIR)." % face_dir)
+    sys.path.insert(0, str(face_dir))
+    import run_face
+    run_face.load_env()
+    return face_dir
+
+
 def main():
-    ap = argparse.ArgumentParser(description="Agent Studio face bridge (stand-in face: no GPU needed)")
-    ap.add_argument("--fake", action="store_true", help="use the stand-in test card (the only stage this file starts alone)")
-    ap.add_argument("--key", default=os.environ.get("ANVIL_UPLINK_KEY", ""))
-    ap.add_argument("--url", default=os.environ.get("ANVIL_UPLINK_URL", ""))
+    ap = argparse.ArgumentParser(description="Agent Studio face bridge, started alone: stand-in face or text only")
+    ap.add_argument("--fake", action="store_true", help="the stand-in test card (no GPU, no models)")
+    ap.add_argument("--text-only", action="store_true", help="no face: gap answers from the local model only")
+    ap.add_argument("--key", default="")
+    ap.add_argument("--url", default="")
     args = ap.parse_args()
-    if not args.fake:
-        sys.exit("The real face is started by agent-face/run_face.py. Here only: python pc/bridge.py --fake --key <key>")
-    if not args.key:
-        sys.exit("Give the app's SERVER Uplink key: --key server_... (or ANVIL_UPLINK_KEY)")
+    if not (args.fake or args.text_only):
+        sys.exit("The real face is started by agent-face/run_face.py. Here only: python pc/bridge.py --fake | --text-only")
+    if args.text_only:
+        use_agent_face()
+    key = args.key or os.environ.get("ANVIL_UPLINK_KEY", "")
+    url = args.url or os.environ.get("ANVIL_UPLINK_URL", "")
+    if not key:
+        sys.exit("Give the app's SERVER Uplink key: --key server_... (or ANVIL_UPLINK_KEY in agent-face/.env)")
     loop = asyncio.new_event_loop()
-    bridge = Bridge(FakeStage(), loop)
+    bridge = Bridge(TextStage() if args.text_only else FakeStage(), loop)
     bridge.start()
-    threading.Thread(target=bridge.connect, args=(args.key, args.url or None), daemon=True).start()
-    log("stand-in face running. Ctrl+C to stop.")
+    if args.text_only:
+        from face import brain
+        if brain.backend() == "ollama":
+            log("loading the local model %s ..." % brain.OLLAMA_MODEL)
+            log("local model ready" if brain.local_warm() and brain.local_ready(0) else
+                "the local model isn't answering yet: is Ollama running and the model pulled? (ollama pull %s)" % brain.OLLAMA_MODEL)
+    threading.Thread(target=bridge.connect, args=(key, url or None), daemon=True).start()
+    log("text-only worker running. Ctrl+C to stop." if args.text_only else "stand-in face running. Ctrl+C to stop.")
     try:
         loop.run_forever()
     except KeyboardInterrupt:

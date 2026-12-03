@@ -572,6 +572,13 @@ anvil-dropzone { display: contents; }
 /* ---- the face (engine: as-face.js) */
 .as-face { display: block; width: 100%; aspect-ratio: 1; border-radius: 50%; overflow: hidden; }
 .as-face svg { display: block; width: 100%; height: 100%; }
+/* photo faces (face['photo']): the still photo; talking = a soft brand ring that breathes, thinking = a quiet ring */
+.as-face.is-photo { background: var(--c-surface-2); box-shadow: 0 0 0 0 transparent; transition: box-shadow var(--dur-base) var(--ease-out); }
+.as-face-photo { display: block; width: 100%; height: 100%; object-fit: cover; user-select: none; -webkit-user-drag: none; }
+.as-face.is-photo.is-thinking { box-shadow: 0 0 0 3px var(--c-line); }
+.as-face.is-photo.is-talking { animation: as-face-talk 1.1s ease-in-out infinite; }
+@keyframes as-face-talk { 0%, 100% { box-shadow: 0 0 0 3px var(--c-brand-soft); } 50% { box-shadow: 0 0 0 7px var(--c-brand-soft); } }
+@media (prefers-reduced-motion: reduce) { .as-face.is-photo.is-talking { animation: none; box-shadow: 0 0 0 5px var(--c-brand-soft); } }
 
 /* ---- studio */
 .st-sec { margin-bottom: 40px; }
@@ -974,7 +981,7 @@ anvil-dropzone { display: contents; }
 
 /* ---- the live face (Components/Chat + as-live.js): a photo-real face on live video from the studio PC */
 .as-chat-face { transition: width var(--dur-base) var(--ease-out); }
-.as-chat.has-photo .as-chat-face { width: clamp(132px, 24vw, 196px); }
+.as-chat.has-photo .as-chat-face, .as-chat.has-still .as-chat-face { width: clamp(132px, 24vw, 196px); }
 .as-chat.is-live .as-chat-face, .as-chat.is-connecting .as-chat-face { width: clamp(200px, 38vw, 340px); }
 .as-chat.is-live .as-chat-stage, .as-chat.is-connecting .as-chat-stage { align-items: flex-start; }
 .as-live { position: relative; aspect-ratio: 1; border-radius: 22px; overflow: hidden; background: var(--c-surface-2); border: 1px solid var(--c-line); }
@@ -1015,7 +1022,7 @@ anvil-dropzone { display: contents; }
 @keyframes as-live-spin { to { transform: rotate(360deg); } }
 @keyframes as-live-ring { 0% { box-shadow: 0 0 0 0 var(--c-brand-soft); } 100% { box-shadow: 0 0 0 12px transparent; } }
 @media (max-width: 720px) {
-  .as-chat.has-photo .as-chat-face { width: 148px; }
+  .as-chat.has-photo .as-chat-face, .as-chat.has-still .as-chat-face { width: 148px; }
   .as-chat.is-live .as-chat-face, .as-chat.is-connecting .as-chat-face { width: min(100%, 340px); align-self: center; }
 }
 @media (prefers-reduced-motion: reduce) {

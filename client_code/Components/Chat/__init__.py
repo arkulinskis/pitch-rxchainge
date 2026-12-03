@@ -119,6 +119,8 @@ class Chat(ChatTemplate):
         self.voice_btn.visible = on or engine.speech_ok()
         # the live face
         self.box.classes["has-photo"] = self._photo
+        # a photo face while the studio PC is away: the drawn-face slot shows the still photo, as big
+        self.box.classes["has-still"] = not self._photo and bool((self._view.get("face") or {}).get("photo"))
         self.box.classes["is-live"] = on
         self.box.classes["is-connecting"] = busy
         self.drawn.visible = not self._photo

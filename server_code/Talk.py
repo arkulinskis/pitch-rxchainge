@@ -23,11 +23,22 @@ LINES = {
 }
 
 
+def _face(a, snap):
+    """The published look, with the agent's current photo-face choice (that one applies without publishing)."""
+    face = dict(snap.get("face") or {})
+    photo = LiveFace.photo_key(a["face"])
+    if photo:
+        face["photo"] = photo
+    else:
+        face.pop("photo", None)
+    return face
+
+
 def public_view(a, snap, st=None):
     tops = snap.get("topics") or []
     return {"slug": a["slug"], "name": snap.get("name") or a["name"], "tagline_en": snap.get("tagline_en") or "",
             "tagline_fr": snap.get("tagline_fr") or "", "greeting_en": snap.get("greeting_en") or "",
-            "greeting_fr": snap.get("greeting_fr") or "", "face": snap.get("face") or {},
+            "greeting_fr": snap.get("greeting_fr") or "", "face": _face(a, snap),
             "expert_name": snap.get("expert_name") or "", "expert_title": snap.get("expert_title") or "",
             "version": a["live_version"] or 0, "domain": a["domain"] or "",
             "suggest_en": [t["question_en"] for t in tops if t.get("question_en")][:6],

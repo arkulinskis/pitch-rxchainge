@@ -23,10 +23,29 @@ def state():
     return C.get_setting("demo", "never")  # "never" | "loaded" | "removed"
 
 
+FACES_V = 2  # bump when DemoContent's photo faces change: loaded demo guides pick them up once
+
+
 def ensure_loaded():
     """Call from the app's main data callables: loads the demo once, unless an admin removed it."""
     if state() == "never":
         load()
+    elif state() == "loaded" and C.get_setting("demo_faces_v", 0) != FACES_V:
+        sync_faces()
+
+
+def sync_faces():
+    """Give already-loaded demo guides their template's photo face (added after the demo was first loaded)."""
+    for a in app_tables.agents.search(is_demo=True):
+        t: Any = DemoContent.TEMPLATES.get(a["template"] or "")
+        if not t:
+            continue
+        face = dict(a["face"] or {})
+        want = t["face"].get("photo")
+        if want and face.get("photo") != want:
+            face["photo"] = want
+            a["face"] = face
+    C.set_setting("demo_faces_v", FACES_V)
 
 
 def _user(name, email):

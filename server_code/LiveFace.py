@@ -33,6 +33,10 @@ ONLINE_S = 100          # the PC says hello every 30 s
 PHOTO_FACES = {
     "mireille": {"label": "Mireille", "about": "Early forties, brown bob, round glasses. An invented face.",
                  "poster": "_/theme/faces/mireille.jpg"},
+    "theo": {"label": "Théo", "about": "Early thirties, short cropped hair, trimmed beard. An invented face.",
+             "poster": "_/theme/faces/theo.jpg"},
+    "margaux": {"label": "Margaux", "about": "Late thirties, long auburn hair, navy silk scarf. An invented face.",
+                "poster": "_/theme/faces/margaux.jpg"},
 }
 STUN = [{"urls": "stun:stun.cloudflare.com:3478"}]
 GONE_ERRORS = {"NoServerFunctionError", "UplinkDisconnectedError", "RuntimeUnavailableError"}
@@ -84,7 +88,7 @@ def face_pc_hello(info=None):
         "at": C.iso(C.now()), "secret": secret,
         "avatars": [C.text(x, 40) for x in (info.get("avatars") or []) if isinstance(x, str)][:20],
         "busy": _int(info.get("busy")), "max": max(1, _int(info.get("max"), 1)), "llm": bool(info.get("llm")),
-        "stt": C.text(info.get("stt"), 30), "host": C.text(info.get("host"), 40), "stage": C.text(info.get("stage"), 20),
+        "llm_name": C.text(info.get("llm_name"), 60), "stt": C.text(info.get("stt"), 30), "host": C.text(info.get("host"), 40), "stage": C.text(info.get("stage"), 20),
         "version": C.text(info.get("version"), 12), "idle": _int(info.get("idle"), 150),
         "session": _int(info.get("session"), 600), "served": _int(info.get("served"))})
     return C.ok()
@@ -422,7 +426,7 @@ def admin_live():
     relay = turn_servers()[1]
     return {"online": online, "seen": st.get("at") or "", "host": st.get("host") or "", "stage": st.get("stage") or "",
             "version": st.get("version") or "", "avatars": list(st.get("avatars") or []), "busy": _int(st.get("busy")),
-            "max": _int(st.get("max"), 1), "llm": bool(st.get("llm")), "stt": st.get("stt") or "",
+            "max": _int(st.get("max"), 1), "llm": bool(st.get("llm")), "llm_name": st.get("llm_name") or "", "stt": st.get("stt") or "",
             "idle": _int(st.get("idle"), 150), "session": _int(st.get("session"), 600), "served": _int(st.get("served")),
             "relay": relay, "faces": studio_view()["faces"], "demo_gaps": bool(C.get_setting("demo_gaps", False))}
 

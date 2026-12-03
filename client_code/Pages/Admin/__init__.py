@@ -93,10 +93,11 @@ class Admin(AdminTemplate):
             self.live_status.text = "Online: %s, %s of %s in use" % (
                 d["host"] or "the studio PC", d["busy"], state.plural(d["max"], "seat"))
             ready = [f["label"] for f in d["faces"] if f["ready"]]
-            self.live_detail.text = "Faces ready: %s. Speech-to-text: %s. AI key for gap answers: %s. Sessions end after %d s of quiet or %d min. %s served since it started.%s" % (
-                ", ".join(ready) or "none this app knows", d["stt"] or "off", "yes" if d["llm"] else "no", d["idle"],
+            self.live_detail.text = "Faces ready: %s. Speech-to-text: %s. AI for gap answers: %s. Sessions end after %d s of quiet or %d min. %s served since it started.%s" % (
+                ", ".join(ready) or "none this app knows", d["stt"] or "off", (d.get("llm_name") or "yes") if d["llm"] else "none", d["idle"],
                 d["session"] // 60, state.plural(d["served"], "visitor"),
-                " (Stand-in test face, not the real one.)" if d["stage"] == "fake" else "")
+                " (Stand-in test face, not the real one.)" if d["stage"] == "fake" else
+                " (Text only: answers from this machine, no live video.)" if d["stage"] == "text-only" else "")
         else:
             self.live_status.text = "Offline"
             self.live_detail.text = ("Last seen %s." % state.ago(d["seen"])) if d["seen"] else \

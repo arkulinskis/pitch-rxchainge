@@ -1,7 +1,7 @@
 <div class="tb lk">
   <div class="lk-grid">
     <div class="lk-stage">
-      <div class="lk-face"><anvil-component type="Agent_Studio.Components.Face" name="face" prop:live="true"></anvil-component></div>
+      <div class="lk-face"><anvil-component type="Agent_Studio.Components.Face" name="face" prop:live="true" prop:photo="false"></anvil-component></div>
       <div class="ui-row lk-stage-btns">
         <anvil-component type="Button" name="hello_en" prop:text="Say hello" prop:role='["btn", "btn-sm", "ic-chat"]'></anvil-component>
         <anvil-component type="Button" name="hello_fr" prop:text="Dis bonjour" prop:role='["btn", "btn-sm", "ic-chat"]'></anvil-component>
@@ -17,7 +17,7 @@
     </div>
     <div class="lk-controls">
       <div class="lk-group lk-photo"><h2 class="tb-h3">Photo-real live face</h2>
-        <p class="muted small">A photo-real face on live video, lip-synced with a natural voice. Visitors see it when the studio PC is online; the rest of the time they get the drawn face below. Applies as soon as you save, no need to publish.</p>
+        <p class="muted small">A photo-real face on live video, lip-synced with a natural voice. Visitors see its photo on cards and talk pages, and the live video when the studio PC is online. The drawn face below is the fallback when no photo face is chosen. Applies as soon as you save, no need to publish.</p>
         <anvil-component type="RepeatingPanel" name="p_photo" prop:item_template="Agent_Studio.Items.Pick" prop:role='["lk-picks"]'></anvil-component>
         <div class="lk-photo-row" anvil:name="photo_row"><img class="lk-photo-img" anvil:name="photo_img" alt=""><anvil-component type="Label" name="photo_note" prop:role='["fine-print"]'></anvil-component></div>
       </div>

@@ -341,7 +341,8 @@ clip = anvil.BlobMedia("audio/webm", b"x" * 4000, name="question")
 as_user(None)
 pub = ok(call("get_public_agent", "demo-classics"))["agent"]
 assert pub["live"] == {"photo": "mireille", "poster": "_/theme/faces/mireille.jpg", "on": False}, "a photo face, but no PC yet"
-assert ok(call("get_public_agent", "demo-nightbites"))["agent"]["live"]["photo"] == "", "the other guides keep the drawn face"
+assert ok(call("get_public_agent", "demo-nightbites"))["agent"]["live"]["photo"] == "theo", "each demo guide has its photo face"
+assert ok(call("get_public_agent", "demo-nightbites"))["agent"]["face"]["photo"] == "theo", "talk pages show the photo while the PC is away"
 assert "offline" in bad(call("live_begin", "demo-classics"))["error"]
 assert denied("face_pc_hello", HELLO) and denied("face_pc_bye"), "a browser can't pose as the studio PC"
 assert not L.pc_online()

@@ -1,8 +1,8 @@
 """Python side of the face engine (theme/assets/as-face.js). Components/Face is the usual way in; this module is for
 the few places that need the engine directly (the Look tab's option lists, speech support).
 
-    face.svg(cfg)            static SVG string of a face
-    face.mount(el, cfg)      a live face (blinks, glances, talks) in a DOM node; .say(text, lang, speak) .think(on)
+    face.svg(cfg, photo)     static SVG string of a face (photo=True: the photo face when cfg has one)
+    face.mount(el, cfg, photo)  a live face (blinks, glances, talks) in a DOM node; .say(text, lang, speak) .think(on)
                              .set(cfg) .stop() .destroy()
     face.options(key)        the choices the Look tab offers for one part (list of strings)
     face.speech_ok()         True if this browser can read answers aloud
@@ -23,12 +23,12 @@ def _engine():
     return window.AS
 
 
-def svg(cfg):
-    return _engine().faceSVG(cfg or {})
+def svg(cfg, photo=False):
+    return _engine().faceSVG(cfg or {}, {"photo": bool(photo)})
 
 
-def mount(el, cfg):
-    return _engine().Face(el, cfg or {}, {"live": True})
+def mount(el, cfg, photo=False):
+    return _engine().Face(el, cfg or {}, {"live": True, "photo": bool(photo)})
 
 
 def options(key):

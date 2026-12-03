@@ -10,7 +10,7 @@ class Face(FaceTemplate):
     starts when the component is on screen and stops when it leaves, so pages can't leak timers."""
 
     def __init__(self, **properties):
-        self._face, self._live, self._ready = None, False, False
+        self._face, self._live, self._ready, self._photo = None, False, False, True
         self._eng = engine.NULL
         super().__init__(**properties)
         self._ready = True
@@ -25,11 +25,11 @@ class Face(FaceTemplate):
         if self._eng:
             self._eng.set(self._face or {})
         else:
-            self._node().innerHTML = engine.svg(self._face)
+            self._node().innerHTML = engine.svg(self._face, self._photo)
 
     def _start(self):
         if self._live and not self._eng:
-            self._eng = engine.mount(self._node(), self._face)
+            self._eng = engine.mount(self._node(), self._face, self._photo)
 
     @handle("", "show")
     def form_show(self, **event_args):
@@ -73,3 +73,17 @@ class Face(FaceTemplate):
     @live.setter
     def live(self, value):
         self._live = bool(value)
+
+    @property
+    def photo(self):
+        return self._photo
+
+    @photo.setter
+    def photo(self, value):
+        """True (default): an agent with a photo face shows the photo. False: always the drawn face (the Look tab)."""
+        self._photo = bool(value)
+        if self._eng:
+            self._eng.destroy()
+            self._eng = engine.NULL
+            self._start()
+        self._draw()

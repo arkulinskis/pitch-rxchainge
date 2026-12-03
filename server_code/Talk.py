@@ -4,6 +4,8 @@ publishing) and the landing page's demo face.
 Every answer comes from an approved topic. A question nothing fits is logged as a gap the team sees in the editor;
 a question touching a refused subject gets a polite "not my place" instead.
 """
+import typing
+
 import anvil.server
 from anvil.tables import app_tables
 import anvil.tables as tables
@@ -148,11 +150,32 @@ def respond(a, snap, version, mode, question, lang="", strict=False):
     spoken = False
     if r["kind"] == "unknown" and not strict and LiveFace.fills_gaps(a):
         g = LiveFace.generate(a, snap, question, r["lang"], live)
+        if g and g.get("pending"):
+            # still writing (a tool, a slow model): the chat shows what's said so far and calls talk_more
+            _put_pending(g["pending"], a, version, mode, question, r, snap.get("expert_name") or "")
+            r.update(kind="pending", text=g["text"], job=g["pending"], why=None,
+                     face="live" if live is not None else "")
+            return r
         if g:
             spoken = g["spoken"]
-            w = why("generated", version, snap.get("expert_name") or "")
-            w.update(tools=g.get("tools") or [], mode=g.get("mode") or "grounded")
-            r.update(text=g["text"], kind="generated", why=w)
+            _generated(r, g, version, snap.get("expert_name") or "")
+    return _settle(a, r, question, version, mode, live, spoken)
+
+
+def _generated(r, g, version, expert):
+    w = why("generated", version, expert)
+    w.update(tools=g.get("tools") or [], mode=g.get("mode") or "grounded")
+    r.update(text=g["text"], kind="generated", why=w)
+
+
+def _put_pending(job, a, version, mode, question, r, expert):
+    typing.cast(dict, anvil.server.session)["talk_pending"] = {
+        "job": job, "agent": a.get_id(), "version": version, "mode": mode, "question": question, "reply": dict(r),
+        "expert": expert}
+
+
+def _settle(a, r, question, version, mode, live, spoken):
+    """Log the question and, when the live face hasn't spoken the reply yet, have it say it."""
     if r["kind"] in ("answer", "unknown", "generated") and not (mode == "preview" and a["is_demo"]):
         row = app_tables.asks.add_row(agent=a, question=question, lang=r["lang"], topic_id=r["topic_id"] or "",
                                       answered=r["kind"] == "answer", version=version, mode=mode, resolved=False,
@@ -166,6 +189,30 @@ def respond(a, snap, version, mode, question, lang="", strict=False):
         spoken = LiveFace.say(live, r["text"], r["lang"])
     r["face"] = "live" if spoken else ("lost" if live is not None else "")
     return r
+
+
+@anvil.server.callable
+def talk_more(job):
+    """The rest of a gap answer the studio PC was still writing. Call again while reply["kind"] is "pending"."""
+    p = anvil.server.session.get("talk_pending")
+    j = LiveFace.gen_job(job)
+    if not isinstance(p, dict) or p.get("job") != job or j is None:
+        return C.fail("That answer is no longer coming. Ask again.")
+    a = app_tables.agents.get_by_id(p["agent"])
+    if a is None:
+        return C.fail("This agent isn't published any more.")
+    live = LiveFace.session_for(a, p["mode"])
+    g = LiveFace.gen_collect(a, j)
+    r = dict(p["reply"])
+    if g and g.get("pending"):
+        return C.ok(reply=dict(r, kind="pending", text=g["text"], job=job, why=None,
+                               face="live" if live is not None else ""))
+    typing.cast(dict, anvil.server.session)["talk_pending"] = None
+    spoken = False
+    if g:
+        spoken = g["spoken"]
+        _generated(r, g, p["version"], p["expert"])
+    return C.ok(reply=_settle(a, r, p["question"], p["version"], p["mode"], live, spoken))
 
 
 @anvil.server.callable

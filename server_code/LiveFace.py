@@ -434,13 +434,38 @@ def generate(a, snap, question, lang, live):
         g = _pc("face_pc_generate", live["sid"] if live else None, pack, question, lang, mem["msgs"][-6:])
     except Away:
         return None
+    return _gen_done(a, g, mem, question, pack["mode"])
+
+
+def _gen_done(a, g, mem, question, mode):
+    """The PC's answer, or {"pending": job, "text": said so far} while it is still working (tools and two model
+    rounds can take longer than one server call may last): the chat then collects it with gen_collect."""
+    if isinstance(g, dict) and g.get("pending"):
+        _put("gen_job", {"job": C.text(g["pending"], 40), "agent": a.get_id(), "mem": mem, "q": question, "mode": mode})
+        return {"pending": C.text(g["pending"], 40), "text": C.text(g.get("text"), 900)}
+    _put("gen_job", None)
     text = C.text(g.get("text"), 900) if isinstance(g, dict) else ""
     if len(text) < 2:
         return None
     mem["msgs"] = (mem["msgs"] + [{"role": "user", "content": question}, {"role": "assistant", "content": text}])[-6:]
     _put("live_hist", mem)
     used = [C.text(t.get("label"), 120) for t in (g.get("tools") or []) if isinstance(t, dict) and t.get("label")][:4]
-    return {"text": text, "spoken": bool(g.get("spoken")), "tools": used, "mode": pack["mode"]}
+    return {"text": text, "spoken": bool(g.get("spoken")), "tools": used, "mode": mode}
+
+
+def gen_job(job):
+    """This visitor's unfinished gap answer with this id, or None."""
+    j = anvil.server.session.get("gen_job")
+    return j if isinstance(j, dict) and job and j.get("job") == job else None
+
+
+def gen_collect(a, j):
+    """Wait (up to ~18 s, on the PC) for the rest of a pending gap answer. None = the PC lost it or said nothing."""
+    try:
+        g = _pc("face_pc_result", j["job"])
+    except Away:
+        g = None
+    return _gen_done(a, g, j["mem"], j["q"], j["mode"])
 
 
 # ---------------------------------------------------------------- admin

@@ -21,7 +21,8 @@ UI_TEXT = {
            "note_fail": "The live video couldn't connect from here. You can keep chatting below.",
            "mic_ask": "Allow the microphone, then hold the button again.", "mic_ready": "Microphone ready. Hold the button while you speak.",
            "mic_denied": "No microphone access. Type your question instead.", "listening": "Listening. Let go to send.",
-           "mic_short": "Hold the button a little longer while you speak.", "hearing": "Working out what you said"},
+           "mic_short": "Hold the button a little longer while you speak.", "hearing": "Working out what you said",
+           "writing": "Checking", "slow": "That answer took too long. Ask again in a moment."},
     "fr": {"ph": "Posez une question à {n}", "ask": "Demander", "approved": "Approuvé par {b}", "foot": "Réponses approuvées par {e}",
            "foot_none": "Chaque réponse a été approuvée avant sa mise en ligne", "ver": "version {v}", "preview": "Aperçu : sujets approuvés, pas encore publiés",
            "unreviewed": "Pas encore révisé par {e}", "unreviewed_none": "Pas encore révisé",
@@ -34,7 +35,8 @@ UI_TEXT = {
            "note_fail": "La vidéo en direct n'a pas pu se connecter d'ici. Vous pouvez continuer ci-dessous.",
            "mic_ask": "Autorisez le micro, puis maintenez le bouton de nouveau.", "mic_ready": "Micro prêt. Maintenez le bouton pendant que vous parlez.",
            "mic_denied": "Pas d'accès au micro. Écrivez plutôt votre question.", "listening": "J'écoute. Relâchez pour envoyer.",
-           "mic_short": "Maintenez le bouton un peu plus longtemps en parlant.", "hearing": "Je déchiffre ce que vous avez dit"},
+           "mic_short": "Maintenez le bouton un peu plus longtemps en parlant.", "hearing": "Je déchiffre ce que vous avez dit",
+           "writing": "Je vérifie", "slow": "Cette réponse a pris trop de temps. Redemandez dans un instant."},
 }
 
 
@@ -351,7 +353,9 @@ class Chat(ChatTemplate):
     def _reply(self, rep):
         """Show a reply, and have a face say it: the live video already is (the server asked the studio PC), else
         the drawn face lip-syncs it (and reads it aloud with Voice on)."""
-        L = UI_TEXT[rep.get("lang") if rep.get("lang") in ("en", "fr") else self._lang]
+        if rep.get("kind") == "pending":
+            rep = self._wait_more(rep)
+        L = UI_TEXT[str(rep.get("lang")) if rep.get("lang") in ("en", "fr") else self._lang]
         if rep.get("kind") == "generated":
             e = self._view.get("expert_name")
             by = L["unreviewed"].format(e=e) if e else L["unreviewed_none"]
@@ -366,6 +370,41 @@ class Chat(ChatTemplate):
         self.msg_panel.items = self._msgs
         self._scroll()
         self.raise_event("asked", reply=rep)
+
+    MORE_TRIES = 8          # each talk_more call waits up to ~18 s on the studio PC: about 2 minutes in all
+
+    def _wait_more(self, rep: dict) -> dict:
+        """The studio PC is still writing (a tool, a slow model): show what it has said so far and collect the rest,
+        so the words in the chat keep up with what the live face is saying."""
+        L = UI_TEXT[str(rep.get("lang")) if rep.get("lang") in ("en", "fr") else self._lang]
+        msg = {"who": "agent", "text": rep.get("text") or L["writing"] + "…", "by": "", "kind": "pending",
+               "why": None, "lang": rep.get("lang") or self._lang}
+        self._msgs.append(msg)
+        self.msg_panel.items = self._msgs
+        self._busy(True)
+        try:
+            for _ in range(self.MORE_TRIES):
+                r: dict = {"ok": False}
+                try:
+                    r = anvil.server.call_s("talk_more", rep.get("job"))
+                except Exception:
+                    pass
+                if not r.get("ok"):
+                    break
+                rep = dict(r["reply"])
+                if rep.get("kind") != "pending":
+                    break
+                if rep.get("text") and rep["text"] != msg["text"]:
+                    msg["text"] = rep["text"]
+                    self.msg_panel.items = self._msgs
+                    self._scroll()
+        finally:
+            self._busy(False)
+            self._msgs.remove(msg)
+        if rep.get("kind") == "pending" or not rep.get("text"):
+            return {"who": "agent", "text": L["slow"], "by": "", "kind": "error", "lang": rep.get("lang") or self._lang,
+                    "face": rep.get("face")}
+        return rep
 
     def _scroll(self):
         node = anvil.js.get_dom_node(self.log)

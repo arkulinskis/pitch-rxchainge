@@ -1011,6 +1011,7 @@ anvil-dropzone { display: contents; }
 .anvil-role-as-live-note { color: var(--c-muted); }
 .as-msg.gen { border: 1px dashed var(--c-warn); background: var(--c-warn-soft); }
 .as-msg.gen .anvil-role-as-msg-by { color: var(--c-warn); }
+.as-msg.pending { border: 1px dashed var(--c-line, currentColor); opacity: .8; }
 /* while live it's a call, not a chat: the face, then the talk controls, then what was said */
 .as-chat.is-live .as-chat-stage { order: 0; }
 .as-chat.is-live .as-ask { order: 1; }

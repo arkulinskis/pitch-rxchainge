@@ -284,7 +284,7 @@ assert T.agents.get_by_id(blank_id) is None if False else True
 import anvil.http  # noqa: E402
 L = M["LiveFace"]
 SECRET = "s" * 24
-PC: dict = {"calls": [], "busy": False, "gone": False, "heard": "Where can I get great smoked meat?", "gen": None}
+PC: dict = {"calls": [], "busy": False, "gone": False, "heard": "Where can I get great smoked meat?", "gen": None, "more": []}
 HELLO = {"secret": SECRET, "avatars": ["mireille", "someone"], "busy": 0, "max": 2, "llm": False, "stt": "small",
          "host": "STUDIO-PC", "stage": "fake", "version": "1.0.0"}
 
@@ -329,6 +329,11 @@ def _pc_hear(sid, clip, lang=""):
 @fake_pc("face_pc_generate")
 def _pc_generate(sid, pack, question, lang="en", history=None):
     return PC["gen"]
+
+
+@fake_pc("face_pc_result")
+def _pc_result(jid):
+    return PC["more"].pop(0) if PC["more"] else None
 
 
 def last(name):
@@ -447,6 +452,28 @@ assert ok(call("talk_ask", new_id, "Is it open on Tuesdays?", "en", "preview", T
 n_gen2 = len([1 for n, a in PC["calls"] if n == "face_pc_generate"])
 assert ok(call("talk_ask", new_id, "poutine please", "en", "preview"))["reply"]["kind"] == "answer"
 assert len([1 for n, a in PC["calls"] if n == "face_pc_generate"]) == n_gen2 == n_gen + 2, "approved answers never go to the model"
+# a slow answer (tools, two model rounds): pending with what's said so far, then collected with talk_more
+PC["gen"] = {"pending": "job1", "text": "One moment.", "done": False}
+PC["more"] = [{"pending": "job1", "text": "One moment. Let me look.", "done": False},
+              {"text": "Open Sundays from ten, says OpenStreetMap.", "spoken": False,
+               "tools": [{"name": "place_details", "label": "Place details: Wilensky (OpenStreetMap)"}], "done": True}]
+n_asks = len(T.asks.search(question="Is Wilensky open Sunday?"))
+r = ok(call("talk_ask", new_id, "Is Wilensky open Sunday?", "en", "preview"))["reply"]
+assert r["kind"] == "pending" and r["job"] == "job1" and r["text"] == "One moment."
+assert len(T.asks.search(question="Is Wilensky open Sunday?")) == n_asks, "logged once, when it's done"
+bad(call("talk_more", "other-job"))
+r = ok(call("talk_more", "job1"))["reply"]
+assert r["kind"] == "pending" and r["text"] == "One moment. Let me look."
+r = ok(call("talk_more", "job1"))["reply"]
+assert r["kind"] == "generated" and r["text"].startswith("Open Sundays") and r["why"]["tools"] == ["Place details: Wilensky (OpenStreetMap)"]
+assert last("face_pc_result") == ("job1",)
+assert len(T.asks.search(question="Is Wilensky open Sunday?")) == n_asks + 1
+bad(call("talk_more", "job1")), "collected once"
+# the PC lost the job: the approved-only line
+PC["gen"] = {"pending": "job2", "text": "", "done": False}
+PC["more"] = []
+assert ok(call("talk_ask", new_id, "Is Beauty's open late?", "en", "preview"))["reply"]["kind"] == "pending"
+assert ok(call("talk_more", "job2"))["reply"]["kind"] == "unknown"
 PC["gen"] = None
 assert ok(call("talk_ask", new_id, "Is it open on Fridays?", "en", "preview"))["reply"]["kind"] == "unknown", "the model had nothing"
 ok(call("update_agent", new_id, {"gaps": "anything-else"}))
@@ -546,7 +573,7 @@ assert "email" in r["tables"]["users"] and "answer_fr" in r["tables"]["topics"] 
 # ---------------------------------------------------------------------------------- every callable is covered by a permission check
 # A callable that changes data without require_user / a C.require_* check is a security hole. List the public ones here.
 PUBLIC = {"log_client_error", "get_demo_script", "get_me", "session_ping", "submit_feedback", "legal_state", "legal_accept",
-          "get_landing", "get_public_agent", "talk_ask",
+          "get_landing", "get_public_agent", "talk_ask", "talk_more",
           # the live face: anyone may start it; each call checks the agent and the browser's own live session.
           # face_pc_hello / face_pc_bye let in only Uplink code holding the server key (tested above).
           "live_begin", "live_connect", "live_greet", "live_hear", "live_stop", "live_end", "face_pc_hello", "face_pc_bye"}

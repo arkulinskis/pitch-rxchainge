@@ -48,7 +48,7 @@ import sys
 import threading
 import time
 
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 CHECKING = {"en": "One moment, let me check.", "fr": "Un instant, je vérifie."}
 HEARTBEAT_S = 30
 CONNECT_GRACE_S = 40          # an offer that never becomes a call is dropped after this long
@@ -232,6 +232,8 @@ class Bridge:
         self.max_s = max(60, env_int("FACE_SESSION_SECONDS", 600))
         self.voices = voices or {}          # avatar -> {"en": kokoro voice, "fr": kokoro voice}
         self.stats = {"started": time.time(), "sessions": 0, "said": 0, "heard": 0, "generated": 0}
+        self._jobs: dict = {}                # generate jobs still running or not yet collected by the app
+        self._jobs_lock = threading.Lock()
         self._offer_lock = None
         self._stt = None
         self._stt_lock = threading.Lock()
@@ -459,16 +461,21 @@ class Bridge:
         log("heard %s in %.1f s: %s" % (found, time.time() - t0, text[:80]))
         return {"text": text, "lang": found}
 
+    GEN_WAIT_S = 18          # one app call waits at most this long: Anvil ends a server call after about 30 s
+    GEN_KEEP_S = 300         # a finished answer nobody collected is dropped after this
+
     def generate(self, sid, pack, question, lang="en", history=None):
-        """Fill a gap: the AI model (local Ollama or Claude) phrases an answer ONLY from the approved answers and
-        sources in `pack`, speaking each sentence as it arrives. None = no model, over today's Claude budget, or the
-        model had nothing: the app then says its own "no approved answer yet" line."""
+        """Fill a gap: the AI model (local Ollama or Claude) phrases an answer from the material in `pack`, speaking
+        each sentence as it arrives. It runs in its own thread, so a slow answer (tools, two model rounds) never hits
+        the app's call limit: after GEN_WAIT_S this returns {"pending": job, "text": what's said so far} and the app
+        collects the rest with face_pc_result(job). None = no model, over today's Claude budget, or nothing to say:
+        the app then says its own "no approved answer yet" line."""
         lang = "fr" if lang == "fr" else "en"
         if os.environ.get("FACE_FAKE_LLM"):
             text = "Test answer drawn from the approved material."
             if sid:
                 self.say(sid, text, lang, True)
-            return {"text": text, "spoken": bool(sid and self._touch(sid))}
+            return {"text": text, "spoken": bool(sid and self._touch(sid)), "done": True}
         if not self.has_llm():
             return None
         from face import brain
@@ -482,7 +489,8 @@ class Bridge:
         if getattr(b, "_client", None) is None or (b.backend != "ollama" and not brain._count_call()):
             return None
         b.history = [m for m in (history or []) if isinstance(m, dict)][-6:]
-        said, first, used = [], [True], []
+        job = {"said": [], "used": [], "done": threading.Event(), "sid": sid, "at": time.time()}
+        first = [True]
         ticket = pack.get("ticket")
         if pack.get("tools") and ticket and self._server is not None:
             b.tools = [t for t in pack["tools"] if isinstance(t, dict)][:6]
@@ -490,7 +498,7 @@ class Bridge:
             def run_tool(name, args):
                 r = self._server.call("face_pc_tool", ticket, name, args)
                 r = r if isinstance(r, dict) else {}
-                used.append({"name": name, "label": str(r.get("label") or "")})
+                job["used"].append({"name": name, "label": str(r.get("label") or "")})
                 log("tool %s -> %s" % (name, str(r.get("label") or "")[:80]))
                 return r.get("result") or ""
 
@@ -499,17 +507,46 @@ class Bridge:
                     self.say(sid, CHECKING[lang], lang, True)
                     first[0] = False
             b.run_tool, b.on_tool = run_tool, on_tool
-        for sentence, info in b._grounded(question, lang):
-            if info.get("kind") != "generated":
-                break
-            said.append(sentence)
-            if sid:
-                self.say(sid, sentence, lang, first[0])
-                first[0] = False
-        if not said:
+
+        def work():
+            try:
+                for sentence, info in b._grounded(question, lang):
+                    if info.get("kind") != "generated":
+                        break
+                    job["said"].append(sentence)
+                    if sid:
+                        self.say(sid, sentence, lang, first[0])
+                        first[0] = False
+            except Exception as e:
+                log("generate failed: %s: %s" % (type(e).__name__, e))
+            finally:
+                job["done"].set()
+
+        jid = secrets.token_hex(8)
+        with self._jobs_lock:
+            now = time.time()
+            for k in [k for k, j in self._jobs.items() if now - j["at"] > self.GEN_KEEP_S]:
+                self._jobs.pop(k, None)
+            self._jobs[jid] = job
+        threading.Thread(target=work, name="generate-" + jid, daemon=True).start()
+        return self.result(jid)
+
+    def result(self, jid, wait=None):
+        """The answer of a generate job: finished, or {"pending": jid, "text": so far} after `wait` seconds."""
+        with self._jobs_lock:
+            job = self._jobs.get(str(jid or ""))
+        if job is None:
+            return None
+        if not job["done"].wait(self.GEN_WAIT_S if wait is None else wait):
+            return {"pending": jid, "text": " ".join(job["said"]), "done": False}
+        with self._jobs_lock:
+            self._jobs.pop(jid, None)
+        if not job["said"]:
             return None
         self.stats["generated"] += 1
-        return {"text": " ".join(said), "spoken": bool(sid and self._touch(sid)), "tools": used}
+        sid = job["sid"]
+        return {"text": " ".join(job["said"]), "spoken": bool(sid and self._touch(sid)), "tools": job["used"],
+                "done": True}
 
     # ---- Anvil Uplink
     def connect(self, key, url=None):
@@ -555,6 +592,10 @@ class Bridge:
         @guarded("face_pc_generate")
         def _generate(sid, pack, question, lang="en", history=None):
             return bridge.generate(sid, pack, question, lang, history)
+
+        @guarded("face_pc_result")
+        def _result(jid):
+            return bridge.result(jid)
 
         @guarded("face_pc_status")
         def _status():

@@ -89,6 +89,7 @@ class Message(MessageTemplate):
         self.bubble.classes["agent"] = it["who"] != "me"
         self.bubble.classes["soft"] = it.get("kind") in ("unknown", "refused", "error")
         self.bubble.classes["gen"] = it.get("kind") == "generated"
+        self.bubble.classes["pending"] = it.get("kind") == "pending"
         self.lang = it.get("lang") or "en"
         lines = receipt(it.get("why") or {}, self.lang) if it.get("why") else []
         if lines:

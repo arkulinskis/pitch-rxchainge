@@ -3,131 +3,89 @@ db_schema:
   agents:
     client: none
     columns:
-    - admin_ui:
-        order: 0
-        width: 200
+    - admin_ui: {order: 0, width: 200}
       name: owner
       target: users
       type: link_single
-    - admin_ui:
-        order: 1
-        width: 200
+    - admin_ui: {order: 1, width: 200}
       name: slug
       type: string
-    - admin_ui:
-        order: 2
-        width: 200
+    - admin_ui: {order: 2, width: 200}
       name: name
       type: string
-    - admin_ui:
-        order: 3
-        width: 200
+    - admin_ui: {order: 3, width: 200}
       name: tagline_en
       type: string
-    - admin_ui:
-        order: 4
-        width: 200
+    - admin_ui: {order: 4, width: 200}
       name: tagline_fr
       type: string
-    - admin_ui:
-        order: 5
-        width: 200
+    - admin_ui: {order: 5, width: 200}
       name: domain
       type: string
-    - admin_ui:
-        order: 6
-        width: 200
+    - admin_ui: {order: 6, width: 200}
       name: expert_name
       type: string
-    - admin_ui:
-        order: 7
-        width: 200
+    - admin_ui: {order: 7, width: 200}
       name: expert_title
       type: string
-    - admin_ui:
-        order: 8
-        width: 200
+    - admin_ui: {order: 8, width: 200}
       name: expert_email
       type: string
-    - admin_ui:
-        order: 9
-        width: 200
+    - admin_ui: {order: 9, width: 200}
       name: tone
       type: string
-    - admin_ui:
-        order: 10
-        width: 200
+    - admin_ui: {order: 10, width: 200}
       name: scope_en
       type: string
-    - admin_ui:
-        order: 11
-        width: 200
+    - admin_ui: {order: 11, width: 200}
       name: scope_fr
       type: string
-    - admin_ui:
-        order: 12
-        width: 200
+    - admin_ui: {order: 12, width: 200}
       name: refuse
       type: simpleObject
-    - admin_ui:
-        order: 13
-        width: 200
+    - admin_ui: {order: 13, width: 200}
       name: greeting_en
       type: string
-    - admin_ui:
-        order: 14
-        width: 200
+    - admin_ui: {order: 14, width: 200}
       name: greeting_fr
       type: string
-    - admin_ui:
-        order: 15
-        width: 200
+    - admin_ui: {order: 15, width: 200}
       name: face
       type: simpleObject
-    - admin_ui:
-        order: 16
-        width: 200
+    - admin_ui: {order: 16, width: 200}
       name: status
       type: string
-    - admin_ui:
-        order: 17
-        width: 200
+    - admin_ui: {order: 17, width: 200}
       name: live_version
       type: number
-    - admin_ui:
-        order: 18
-        width: 200
+    - admin_ui: {order: 18, width: 200}
       name: template
       type: string
-    - admin_ui:
-        order: 19
-        width: 200
+    - admin_ui: {order: 19, width: 200}
       name: created
       type: datetime
-    - admin_ui:
-        order: 20
-        width: 200
+    - admin_ui: {order: 20, width: 200}
       name: updated
       type: datetime
-    - admin_ui:
-        order: 21
-        width: 200
+    - admin_ui: {order: 21, width: 200}
       name: is_demo
       type: bool
+    - admin_ui: {order: 22, width: 200}
+      name: gaps
+      type: string
+    - admin_ui: {order: 23, width: 200}
+      name: tools
+      type: simpleObject
     indexes: []
     server: full
     title: Agents
   app_settings:
     client: none
     columns:
-    - admin_ui:
-        order: 0
-        width: 200
+    - admin_ui: {order: 0, width: 200}
       name: key
       type: string
-    - admin_ui:
-        order: 1
-        width: 200
+    - admin_ui: {order: 1, width: 200}
       name: value
       type: simpleObject
     indexes: []
@@ -136,107 +94,72 @@ db_schema:
   asks:
     client: none
     columns:
-    - admin_ui:
-        order: 0
-        width: 200
+    - admin_ui: {order: 0, width: 200}
       name: agent
       target: agents
       type: link_single
-    - admin_ui:
-        order: 1
-        width: 200
+    - admin_ui: {order: 1, width: 200}
       name: question
       type: string
-    - admin_ui:
-        order: 2
-        width: 200
+    - admin_ui: {order: 2, width: 200}
       name: lang
       type: string
-    - admin_ui:
-        order: 3
-        width: 200
+    - admin_ui: {order: 3, width: 200}
       name: topic_id
       type: string
-    - admin_ui:
-        order: 4
-        width: 200
+    - admin_ui: {order: 4, width: 200}
       name: answered
       type: bool
-    - admin_ui:
-        order: 5
-        width: 200
+    - admin_ui: {order: 5, width: 200}
       name: version
       type: number
-    - admin_ui:
-        order: 6
-        width: 200
+    - admin_ui: {order: 6, width: 200}
       name: mode
       type: string
-    - admin_ui:
-        order: 7
-        width: 200
+    - admin_ui: {order: 7, width: 200}
       name: resolved
       type: bool
-    - admin_ui:
-        order: 8
-        width: 200
+    - admin_ui: {order: 8, width: 200}
       name: created
       type: datetime
-    - admin_ui:
-        order: 9
-        width: 200
+    - admin_ui: {order: 9, width: 200}
       name: is_demo
       type: bool
+    - admin_ui: {order: 10, width: 200}
+      name: reply
+      type: string
     indexes: []
     server: full
     title: Questions asked
   audit:
     client: none
     columns:
-    - admin_ui:
-        order: 0
-        width: 200
+    - admin_ui: {order: 0, width: 200}
       name: agent
       target: agents
       type: link_single
-    - admin_ui:
-        order: 1
-        width: 200
+    - admin_ui: {order: 1, width: 200}
       name: topic_id
       type: string
-    - admin_ui:
-        order: 2
-        width: 200
+    - admin_ui: {order: 2, width: 200}
       name: topic
       type: string
-    - admin_ui:
-        order: 3
-        width: 200
+    - admin_ui: {order: 3, width: 200}
       name: action
       type: string
-    - admin_ui:
-        order: 4
-        width: 200
+    - admin_ui: {order: 4, width: 200}
       name: actor
       type: string
-    - admin_ui:
-        order: 5
-        width: 200
+    - admin_ui: {order: 5, width: 200}
       name: detail
       type: string
-    - admin_ui:
-        order: 6
-        width: 200
+    - admin_ui: {order: 6, width: 200}
       name: version
       type: number
-    - admin_ui:
-        order: 7
-        width: 200
+    - admin_ui: {order: 7, width: 200}
       name: when
       type: datetime
-    - admin_ui:
-        order: 8
-        width: 200
+    - admin_ui: {order: 8, width: 200}
       name: is_demo
       type: bool
     indexes: []
@@ -245,44 +168,28 @@ db_schema:
   error_log:
     client: none
     columns:
-    - admin_ui:
-        order: 0
-        width: 200
+    - admin_ui: {order: 0, width: 200}
       name: when
       type: datetime
-    - admin_ui:
-        order: 1
-        width: 120
+    - admin_ui: {order: 1, width: 120}
       name: source
       type: string
-    - admin_ui:
-        order: 2
-        width: 160
+    - admin_ui: {order: 2, width: 160}
       name: kind
       type: string
-    - admin_ui:
-        order: 3
-        width: 300
+    - admin_ui: {order: 3, width: 300}
       name: message
       type: string
-    - admin_ui:
-        order: 4
-        width: 300
+    - admin_ui: {order: 4, width: 300}
       name: traceback
       type: string
-    - admin_ui:
-        order: 5
-        width: 200
+    - admin_ui: {order: 5, width: 200}
       name: page
       type: string
-    - admin_ui:
-        order: 6
-        width: 120
+    - admin_ui: {order: 6, width: 120}
       name: session
       type: string
-    - admin_ui:
-        order: 7
-        width: 200
+    - admin_ui: {order: 7, width: 200}
       name: user
       target: users
       type: link_single
@@ -292,50 +199,32 @@ db_schema:
   feedback:
     client: none
     columns:
-    - admin_ui:
-        order: 0
-        width: 200
+    - admin_ui: {order: 0, width: 200}
       name: user
       target: users
       type: link_single
-    - admin_ui:
-        order: 1
-        width: 200
+    - admin_ui: {order: 1, width: 200}
       name: name
       type: string
-    - admin_ui:
-        order: 2
-        width: 200
+    - admin_ui: {order: 2, width: 200}
       name: email
       type: string
-    - admin_ui:
-        order: 3
-        width: 200
+    - admin_ui: {order: 3, width: 200}
       name: kind
       type: string
-    - admin_ui:
-        order: 4
-        width: 200
+    - admin_ui: {order: 4, width: 200}
       name: message
       type: string
-    - admin_ui:
-        order: 5
-        width: 200
+    - admin_ui: {order: 5, width: 200}
       name: context
       type: simpleObject
-    - admin_ui:
-        order: 6
-        width: 200
+    - admin_ui: {order: 6, width: 200}
       name: status
       type: string
-    - admin_ui:
-        order: 7
-        width: 200
+    - admin_ui: {order: 7, width: 200}
       name: note
       type: string
-    - admin_ui:
-        order: 8
-        width: 200
+    - admin_ui: {order: 8, width: 200}
       name: created
       type: datetime
     indexes: []
@@ -344,45 +233,29 @@ db_schema:
   sources:
     client: none
     columns:
-    - admin_ui:
-        order: 0
-        width: 200
+    - admin_ui: {order: 0, width: 200}
       name: agent
       target: agents
       type: link_single
-    - admin_ui:
-        order: 1
-        width: 200
+    - admin_ui: {order: 1, width: 200}
       name: title
       type: string
-    - admin_ui:
-        order: 2
-        width: 200
+    - admin_ui: {order: 2, width: 200}
       name: kind
       type: string
-    - admin_ui:
-        order: 3
-        width: 200
+    - admin_ui: {order: 3, width: 200}
       name: lang
       type: string
-    - admin_ui:
-        order: 4
-        width: 200
+    - admin_ui: {order: 4, width: 200}
       name: body
       type: string
-    - admin_ui:
-        order: 5
-        width: 200
+    - admin_ui: {order: 5, width: 200}
       name: words
       type: number
-    - admin_ui:
-        order: 6
-        width: 200
+    - admin_ui: {order: 6, width: 200}
       name: created
       type: datetime
-    - admin_ui:
-        order: 7
-        width: 200
+    - admin_ui: {order: 7, width: 200}
       name: is_demo
       type: bool
     indexes: []
@@ -391,75 +264,47 @@ db_schema:
   topics:
     client: none
     columns:
-    - admin_ui:
-        order: 0
-        width: 200
+    - admin_ui: {order: 0, width: 200}
       name: agent
       target: agents
       type: link_single
-    - admin_ui:
-        order: 1
-        width: 200
+    - admin_ui: {order: 1, width: 200}
       name: question_en
       type: string
-    - admin_ui:
-        order: 2
-        width: 200
+    - admin_ui: {order: 2, width: 200}
       name: question_fr
       type: string
-    - admin_ui:
-        order: 3
-        width: 200
+    - admin_ui: {order: 3, width: 200}
       name: answer_en
       type: string
-    - admin_ui:
-        order: 4
-        width: 200
+    - admin_ui: {order: 4, width: 200}
       name: answer_fr
       type: string
-    - admin_ui:
-        order: 5
-        width: 200
+    - admin_ui: {order: 5, width: 200}
       name: keywords
       type: string
-    - admin_ui:
-        order: 6
-        width: 200
+    - admin_ui: {order: 6, width: 200}
       name: status
       type: string
-    - admin_ui:
-        order: 7
-        width: 200
+    - admin_ui: {order: 7, width: 200}
       name: review_note
       type: string
-    - admin_ui:
-        order: 8
-        width: 200
+    - admin_ui: {order: 8, width: 200}
       name: approved_by
       type: string
-    - admin_ui:
-        order: 9
-        width: 200
+    - admin_ui: {order: 9, width: 200}
       name: approved_at
       type: datetime
-    - admin_ui:
-        order: 10
-        width: 200
+    - admin_ui: {order: 10, width: 200}
       name: used
       type: simpleObject
-    - admin_ui:
-        order: 11
-        width: 200
+    - admin_ui: {order: 11, width: 200}
       name: position
       type: number
-    - admin_ui:
-        order: 12
-        width: 200
+    - admin_ui: {order: 12, width: 200}
       name: updated
       type: datetime
-    - admin_ui:
-        order: 13
-        width: 200
+    - admin_ui: {order: 13, width: 200}
       name: is_demo
       type: bool
     indexes: []
@@ -468,93 +313,63 @@ db_schema:
   users:
     client: none
     columns:
-    - admin_ui:
-        order: 0
-        width: 200
+    - admin_ui: {order: 0, width: 200}
       client_hidden: false
       name: email
       type: string
-    - admin_ui:
-        order: 1
-        width: 200
+    - admin_ui: {order: 1, width: 200}
       client_hidden: true
       name: enabled
       type: bool
-    - admin_ui:
-        order: 2
-        width: 200
+    - admin_ui: {order: 2, width: 200}
       client_hidden: true
       name: last_login
       type: datetime
-    - admin_ui:
-        order: 3
-        width: 200
+    - admin_ui: {order: 3, width: 200}
       client_hidden: true
       name: password_hash
       type: string
-    - admin_ui:
-        order: 4
-        width: 200
+    - admin_ui: {order: 4, width: 200}
       client_hidden: true
       name: n_password_failures
       type: number
-    - admin_ui:
-        order: 5
-        width: 200
+    - admin_ui: {order: 5, width: 200}
       client_hidden: true
       name: confirmed_email
       type: bool
-    - admin_ui:
-        order: 6
-        width: 200
+    - admin_ui: {order: 6, width: 200}
       client_hidden: true
       name: signed_up
       type: datetime
-    - admin_ui:
-        order: 7
-        width: 200
+    - admin_ui: {order: 7, width: 200}
       client_hidden: false
       name: display_name
       type: string
-    - admin_ui:
-        order: 8
-        width: 200
+    - admin_ui: {order: 8, width: 200}
       client_hidden: false
       name: is_admin
       type: bool
-    - admin_ui:
-        order: 9
-        width: 200
+    - admin_ui: {order: 9, width: 200}
       client_hidden: false
       name: is_demo
       type: bool
-    - admin_ui:
-        order: 10
-        width: 200
+    - admin_ui: {order: 10, width: 200}
       client_hidden: false
       name: last_seen
       type: datetime
-    - admin_ui:
-        order: 11
-        width: 200
+    - admin_ui: {order: 11, width: 200}
       client_hidden: false
       name: legal_version
       type: string
-    - admin_ui:
-        order: 12
-        width: 200
+    - admin_ui: {order: 12, width: 200}
       client_hidden: false
       name: legal_accepted_at
       type: datetime
-    - admin_ui:
-        order: 13
-        width: 200
+    - admin_ui: {order: 13, width: 200}
       client_hidden: false
       name: legal_source
       type: string
-    - admin_ui:
-        order: 14
-        width: 200
+    - admin_ui: {order: 14, width: 200}
       client_hidden: true
       name: remembered_logins
       type: simpleObject
@@ -564,54 +379,36 @@ db_schema:
   versions:
     client: none
     columns:
-    - admin_ui:
-        order: 0
-        width: 200
+    - admin_ui: {order: 0, width: 200}
       name: agent
       target: agents
       type: link_single
-    - admin_ui:
-        order: 1
-        width: 200
+    - admin_ui: {order: 1, width: 200}
       name: number
       type: number
-    - admin_ui:
-        order: 2
-        width: 200
+    - admin_ui: {order: 2, width: 200}
       name: note
       type: string
-    - admin_ui:
-        order: 3
-        width: 200
+    - admin_ui: {order: 3, width: 200}
       name: snapshot
       type: simpleObject
-    - admin_ui:
-        order: 4
-        width: 200
+    - admin_ui: {order: 4, width: 200}
       name: published_by
       type: string
-    - admin_ui:
-        order: 5
-        width: 200
+    - admin_ui: {order: 5, width: 200}
       name: published_at
       type: datetime
-    - admin_ui:
-        order: 6
-        width: 200
+    - admin_ui: {order: 6, width: 200}
       name: is_demo
       type: bool
     indexes: []
     server: full
     title: Versions
-metadata:
-  description: Build a talking, bilingual agent from one expert's notes. Every answer is drafted from their sources and approved
-    by them before it goes live.
-  logo_img: asset:icon-512.png
-  title: 'Agent Studio: expert-approved AI agents with a face'
+metadata: {description: 'Build a talking, bilingual agent from one expert''s notes. Every answer is drafted from their sources and approved by them before it goes live.', logo_img: 'asset:icon-512.png', title: 'Agent Studio: expert-approved AI agents with a face'}
 name: Agent Studio
 native_deps:
   head_html: |
-    <script src="_/theme/legal-kit.js?v=1ef0581b66"></script>
+    <script src="_/theme/legal-kit.js?v=0cdcd817a1"></script>
     <!-- seo:start (APP_MAKER/seo: edit seo/apps/pitchrxchainge.json and run seo.py, not here) -->
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
     <meta name="keywords" content="expert approved chatbot, ai avatar builder, bilingual chatbot english french, talking avatar agent, knowledge base chatbot with approval, chatbot that doesn&#x27;t make things up, montreal restaurant guide chatbot, faq agent with versions and rollback, agent builder for experts, ai face for customer questions">
@@ -630,8 +427,8 @@ native_deps:
     <p>Agent Studio turns what one expert knows into a talking agent with a face. A producer gives the agent a look, a tone and a voice, adds the expert&#x27;s notes, guides and FAQs, and writes the questions people ask. Each answer is drafted from those sources, in English and in French, and the invited expert approves it before anyone can hear it.</p>
     <p>Publishing freezes the approved answers into a numbered version with a public page anyone can talk to. Questions the agent couldn&#x27;t answer are collected for the team, and any earlier version can be made live again in one click. The agent never invents: if nothing approved fits, it says so and passes the question on. The demo agents are three invented guides to Montreal restaurants.</p>
     <p>Who it's for: Teams that want to put one expert&#x27;s knowledge in front of the public as a talking agent, with the expert approving every answer</p>
-    <h2>What it does</h2><ul><li>Avatar studio: face, hair, glasses, accessories, colours, voice speed and pitch</li><li>Sources pasted or uploaded as text, in English or French</li><li>Answers drafted from the sources, naming the sources used</li><li>English and French side by side for every question and answer</li><li>Expert review queue: approve or ask for changes with a note</li><li>Only approved answers reach the public agent</li><li>Versions with one-click rollback</li><li>Public chat page with a lip-synced face and optional voice</li><li>Unanswered questions collected and turned into new topics</li><li>Templates to start from, and polite refusals for off-limits subjects</li></ul>
-    <h2>Questions</h2><h3>Can the agent make things up?</h3><p>No. It answers only with topics the expert approved. If nothing fits, it says it doesn&#x27;t know yet and logs the question for the team.</p><h3>Does it use an AI model?</h3><p>Not in this version. Drafting picks the sentences from your sources that fit the question, and matching uses plain rules, behind the expert&#x27;s approval.</p><h3>Does it work in French?</h3><p>Yes. Every question and answer is written in English and French, and visitors switch languages in the chat.</p><h3>Are the demo restaurant guides real people?</h3><p>No. The guides and their experts are invented. The restaurants are real and described with general facts only: check opening hours before you go.</p>
+    <h2>What it does</h2><ul><li>Avatar studio: face, hair, glasses, accessories, colours, voice speed and pitch</li><li>Sources pasted or uploaded as text, in English or French</li><li>Answers drafted from the sources, naming the sources used</li><li>English and French side by side for every question and answer</li><li>Expert review queue: approve or ask for changes with a note</li><li>Only approved answers reach the public agent</li><li>Versions with one-click rollback</li><li>Public chat page with a lip-synced face and optional voice</li><li>Live face: a photo-real face on live video that speaks every approved answer, when the studio computer is online</li><li>Hold to speak: ask out loud in English or French</li><li>Unanswered questions collected and turned into new topics</li><li>Templates to start from, and polite refusals for off-limits subjects</li></ul>
+    <h2>Questions</h2><h3>Can the agent make things up?</h3><p>Not by default. It answers only with topics the expert approved, and if nothing fits it says it doesn&#x27;t know yet and logs the question for the team. An owner can switch on gap answers: then a reply is phrased from the approved answers and sources only, marked as not yet reviewed, and logged for the expert.</p><h3>Does it use an AI model?</h3><p>Approved answers never touch one: drafting picks the sentences from your sources that fit the question, and matching uses plain rules. Two optional parts do: spoken questions are turned into text by a speech model, and gap answers, when the owner switches them on, are written by Anthropic&#x27;s Claude from the approved material only.</p><h3>Does it work in French?</h3><p>Yes. Every question and answer is written in English and French, and visitors switch languages in the chat.</p><h3>Are the demo restaurant guides real people?</h3><p>No. The guides and their experts are invented. The restaurants are real and described with general facts only: check opening hours before you go.</p>
     <p><a href="/about">About Agent Studio</a> &middot; <a href="/llms.txt">Agent Studio for AI assistants</a> &middot; Made by <a href="https://arkvital.com">Arkvital</a>, Montreal, Canada. Agent Studio needs JavaScript in your browser.</p>
     </div></noscript>
     <!-- seo:end -->
@@ -659,32 +456,31 @@ native_deps:
 
     <!-- Prepsto feedback panel: every "Submit feedback" link and button opens it (it is the only feedback channel). No floating button, no cookies, nothing loads until it is opened. Codes: APP_MAKER/prepsto-links.json -->
     <script src="https://prepsto.com/_/theme/widget.js" data-prepsto="strzmf4" data-button="false" data-label="Submit feedback" async></script>
-    <link rel="stylesheet" href="_/theme/icons.css?v=8f508d76cd">
-    <link rel="stylesheet" href="_/theme/app.css?v=aefa2d6c0f">
-    <script src="_/theme/as-face.js?v=85377162c8"></script>
-    <script src="_/theme/app-kit.js?v=3a1ad105d5"></script>
+    <link rel="stylesheet" href="_/theme/icons.css?v=10cde6d0ea">
+    <link rel="stylesheet" href="_/theme/app.css?v=356368f034">
+    <script src="_/theme/as-face.js?v=4322e29876"></script>
+    <script src="_/theme/as-live.js?v=e956958937"></script>
+    <script src="_/theme/app-kit.js?v=7da6cc005e"></script>
 package_name: Agent_Studio
 runtime_options:
   client_version: '3'
-  server_spec:
-    base: python314
+  server_spec: {base: python314}
   version: 3
+secrets:
+  cf_turn_api_token:
+    type: secret
+    value:
+      7CCN7VSQBDYXI2DW: {? '' : L1+zIwAzw3Z383s/ZSIeuPkb9wx5e0WjhsZHGI1JBuZT1P+VuQVPZXNTZgbK/yTeAgstyUXq5UfB5a0n7jFKG7IvR1Fjf9Y63bXFRxv20K9/0V3mCgLjTURRXHj7JHm5MXZORLlxdSVRFPWNQDSEMsrV/ji+cfECp7HooxnKIC6h+mLiWUK04T3QEH+zFnWTwC6oIKKRt7o8pX99qQOwJbMLNMwNnQGvAf4cLfI9LUZtmCSjWanyEaGYWBMI06OYHYr97KNhw/T4pJQrHrQV1RN0}
+  cf_turn_key_id:
+    type: secret
+    value:
+      7CCN7VSQBDYXI2DW: {? '' : 8Lu9SmLyuRBp+IWvfz7dzbUHc5AXymU6W+N0lnVaBaQWbHruJdJ65o0ZM5qcTuIak711OqrKJxI8rfU/cTf7lh2vdVvfCWo3RS3D5kLMRY46Wzs++nSw2FHDRI0o/C6sOmuIqtdffhEr5jEpJO0Cf+1ndDwbqBBtdcJqpRgxi9Cj1h68n6MR05yHwZdHN+0n0mSruDFnQ4cNLNNBsiibxhQQNLHew2t3sCORFdPIgA==}
 services:
-- client_config:
-    enable_v2: true
+- client_config: {enable_v2: true}
   server_config: {}
   source: /runtime/services/tables.yml
-- client_config:
-    allow_remember_me: true
-    allow_signup: true
-    confirm_email: false
-    enable_automatically: true
-    remember_me_days: 30
-    require_secure_passwords: true
-    use_email: true
-    use_google: true
-  server_config:
-    user_table: users
+- client_config: {allow_remember_me: true, allow_signup: true, confirm_email: false, enable_automatically: true, remember_me_days: 30, require_secure_passwords: true, use_email: true, use_google: true}
+  server_config: {user_table: users}
   source: /runtime/services/anvil/users.yml
 - client_config: {}
   server_config: {}
@@ -692,6 +488,5 @@ services:
 - client_config: {}
   server_config: {}
   source: /runtime/services/anvil/secrets.yml
-startup:
-  module: startup
-  type: module
+startup: {module: startup, type: module}
+uplink_visible: true

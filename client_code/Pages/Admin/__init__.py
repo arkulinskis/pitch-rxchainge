@@ -1,9 +1,11 @@
 from anvil import *
+import anvil.js
 
 from ._anvil_designer import AdminTemplate
 from ... import state
 
-TABS = ["overview", "feedback", "users", "demo"]
+TABS = ["overview", "feedback", "users", "demo", "live"]
+DEMO_TOOLS = ("pass_to_expert", "place_details", "search_sources", "web_search")
 
 
 class Admin(AdminTemplate):
@@ -15,9 +17,9 @@ class Admin(AdminTemplate):
         self.tab = args[0] if args and args[0] in TABS else "overview"
         self._filter = "new"
         parts = {"overview": self.overview_part, "feedback": self.feedback_part,
-                 "users": self.users_part, "demo": self.demo_part}
+                 "users": self.users_part, "demo": self.demo_part, "live": self.live_part}
         tabs = {"overview": self.tab_overview, "feedback": self.tab_feedback,
-                "users": self.tab_users, "demo": self.tab_demo}
+                "users": self.tab_users, "demo": self.tab_demo, "live": self.tab_live}
         for name in TABS:
             parts[name].visible = name == self.tab
             tabs[name].classes["on"] = name == self.tab
@@ -82,6 +84,73 @@ class Admin(AdminTemplate):
     @handle("search_button", "click")
     def search_button_click(self, **event_args):
         self._users(self.search_box.text)
+
+    # ---- the live face (studio PC)
+    def _live(self):
+        d = state.call("admin_live")
+        if d is None:
+            return
+        if d["online"]:
+            self.live_status.text = "Online: %s, %s of %s in use" % (
+                d["host"] or "the studio PC", d["busy"], state.plural(d["max"], "seat"))
+            ready = [f["label"] for f in d["faces"] if f["ready"]]
+            self.live_detail.text = "Faces ready: %s. Speech-to-text: %s. AI for gap answers: %s. Sessions end after %d s of quiet or %d min. %s served since it started.%s" % (
+                ", ".join(ready) or "none this app knows", d["stt"] or "off", (d.get("llm_name") or "yes") if d["llm"] else "none", d["idle"],
+                d["session"] // 60, state.plural(d["served"], "visitor"),
+                " (Stand-in test face, not the real one.)" if d["stage"] == "fake" else
+                " (Text only: answers from this machine, no live video.)" if d["stage"] == "text-only" else "")
+        else:
+            self.live_status.text = "Offline"
+            self.live_detail.text = ("Last seen %s." % state.ago(d["seen"])) if d["seen"] else \
+                "It hasn't connected yet. On the PC: put this app's server Uplink key in agent-face/.env, then start it."
+        self.live_status.role = ["ad-live-status", "on" if d["online"] else "off"]
+        seats = d.get("seats") or []
+        busy = d["online"] and (d["busy"] or seats)
+        self.live_seats.visible = bool(busy)
+        if seats:
+            self.live_seats.text = "In use: " + "; ".join(
+                "%s (%s, started %s)" % (x["agent"] or "an agent", "Try tab" if x["mode"] == "preview" else "talk page",
+                                         state.ago(x["at"])) for x in seats)
+        elif busy:
+            self.live_seats.text = "In use by a session this app didn't record (started before this update). "                                    "It ends by itself after %d s of quiet." % d["idle"]
+        self.live_kick.visible = bool(seats)
+        self.live_relay.text = {
+            "ok": "Relay: Cloudflare is set up, so phones on mobile data and strict office networks can connect.",
+            "not set": "Relay: not set up. Visitors on mobile data or strict networks may not get video. Add the App Secrets cf_turn_key_id and cf_turn_api_token (Cloudflare dashboard, Realtime, TURN).",
+        }.get(d["relay"], "Relay: Cloudflare didn't answer just now. It is tried again in two minutes.")
+        mode = d.get("demo_mode") or ""
+        for el, val in ((self.demo_off, ""), (self.demo_gaps, "grounded"), (self.demo_open, "open")):
+            setattr(anvil.js.get_dom_node(el), "checked", mode == val)
+        ready = {t["key"]: t["ready"] for t in d.get("tools") or []}
+        on = set(d.get("demo_tools") or [])
+        for key in DEMO_TOOLS:
+            node = anvil.js.get_dom_node(getattr(self, "dt_" + key))
+            setattr(node, "checked", key in on)
+            setattr(node, "disabled", not ready.get(key, True))
+        if not ready.get("web_search", True):
+            anvil.js.get_dom_node(self.dt_web_label).textContent = "Web search (add the App Secret tavily_api_key first)"
+
+    @handle("live_kick", "click")
+    def live_kick_click(self, **event_args):
+        if not confirm("Whoever is on the live face now loses the video (their chat keeps working). The seat is free "
+                       "straight away.", title="End all live sessions?",
+                       buttons=[("Cancel", False), ("End them", True)], role="app-dialog"):
+            return
+        r = state.call("admin_end_live")
+        if r:
+            state.toast("Ended %s. Seats in use: %s" % (state.plural(r["ended"], "session"), r["busy"]), "ok")
+            self._live()
+
+    @handle("live_refresh", "click")
+    def live_refresh_click(self, **event_args):
+        self._live()
+
+    def demo_ai_change(self, event):
+        mode = "open" if getattr(anvil.js.get_dom_node(self.demo_open), "checked") else             "grounded" if getattr(anvil.js.get_dom_node(self.demo_gaps), "checked") else ""
+        tools = [k for k in DEMO_TOOLS if getattr(anvil.js.get_dom_node(getattr(self, "dt_" + k)), "checked")]
+        if state.call("set_demo_ai", mode, tools):
+            state.toast({"open": "Demo guides answer freely, with %d tool%s" % (len(tools), "" if len(tools) == 1 else "s"),
+                         "grounded": "Demo guides fill gaps from approved material"}.get(mode, "Demo guides stay with approved answers"), "ok")
 
     # ---- demo data
     def _demo(self):

@@ -4,12 +4,14 @@ publishing) and the landing page's demo face.
 Every answer comes from an approved topic. A question nothing fits is logged as a gap the team sees in the editor;
 a question touching a refused subject gets a polite "not my place" instead.
 """
+import typing
+
 import anvil.server
 from anvil.tables import app_tables
 import anvil.tables as tables
 
 from . import common as C
-from . import Agents, DemoData, Engine, Versions
+from . import Agents, DemoData, Engine, LiveFace, Versions
 
 LINES = {
     "en": {"refuse": "That's outside what I'm allowed to talk about ({s}). Please ask the people who can help with it directly.",
@@ -23,15 +25,27 @@ LINES = {
 }
 
 
-def public_view(a, snap):
+def _face(a, snap):
+    """The published look, with the agent's current photo-face choice (that one applies without publishing)."""
+    face = dict(snap.get("face") or {})
+    photo = LiveFace.photo_key(a["face"])
+    if photo:
+        face["photo"] = photo
+    else:
+        face.pop("photo", None)
+    return face
+
+
+def public_view(a, snap, st=None):
     tops = snap.get("topics") or []
     return {"slug": a["slug"], "name": snap.get("name") or a["name"], "tagline_en": snap.get("tagline_en") or "",
             "tagline_fr": snap.get("tagline_fr") or "", "greeting_en": snap.get("greeting_en") or "",
-            "greeting_fr": snap.get("greeting_fr") or "", "face": snap.get("face") or {},
+            "greeting_fr": snap.get("greeting_fr") or "", "face": _face(a, snap),
             "expert_name": snap.get("expert_name") or "", "expert_title": snap.get("expert_title") or "",
             "version": a["live_version"] or 0, "domain": a["domain"] or "",
             "suggest_en": [t["question_en"] for t in tops if t.get("question_en")][:6],
-            "suggest_fr": [t["question_fr"] for t in tops if t.get("question_fr")][:6], "topics": len(tops)}
+            "suggest_fr": [t["question_fr"] for t in tops if t.get("question_fr")][:6], "topics": len(tops),
+            "live": LiveFace.view(a["face"], st)}
 
 
 def live_snapshot(a):
@@ -56,11 +70,12 @@ def get_landing():
     """The landing page's guides: the live demo agents, with a few questions each for the hero face to answer."""
     DemoData.ensure_loaded()
     out = []
+    st = LiveFace.pc_state()
     for a in app_tables.agents.search(tables.order_by("created"), is_demo=True):
         snap = live_snapshot(a)
         if not snap:
             continue
-        view = public_view(a, snap)
+        view = public_view(a, snap, st)
         view["samples"] = [{"q_en": t["question_en"], "a_en": t["answer_en"], "q_fr": t["question_fr"],
                             "a_fr": t["answer_fr"], "by": t.get("approved_by") or ""}
                            for t in (snap.get("topics") or [])[:3]]
@@ -83,6 +98,19 @@ def why(kind, version, expert="", t=None, score=0.0, subject="", words=None):
     elif kind == "refused":
         w["subject"] = subject
     return w
+
+
+def resolve(ref, mode="live"):
+    """(agent, snapshot, version) for ref = slug (live) or agent id (preview: the editor's Try tab, team only, the
+    topics approved right now), or None when a live agent isn't published. Preview raises PermissionDenied."""
+    if mode == "preview":
+        a, me, role = Agents.load_agent(ref, need=("owner", "expert", "viewer", "admin"))
+        return a, Versions.snapshot(a), 0
+    a = app_tables.agents.get(slug=C.text(ref, 60)) if ref else None
+    snap = live_snapshot(a)
+    if a is None or snap is None:
+        return None
+    return a, snap, a["live_version"] or 0
 
 
 def answer(question, lang, snap, expert, domain, version=0):
@@ -109,30 +137,98 @@ def answer(question, lang, snap, expert, domain, version=0):
             "why": why("answer", version, expert, t, score, words=shared)}
 
 
+def respond(a, snap, version, mode, question, lang="", strict=False):
+    """One question in, one reply out: pick the approved answer, log the question, and when this visitor has the
+    live face open, have it speak the reply. reply["face"] = "live" (spoken on the video), "lost" (the live session
+    ended: the page goes back to the drawn face) or "" (no live face).
+
+    Agents whose owner switched "fill gaps" on get a second chance when nothing approved fits: the studio PC's AI
+    model phrases an answer from the approved answers and sources only. That reply is marked "generated", says so in
+    the chat, and is still logged as an open question for the expert. strict=True (presenter mode) never does this."""
+    r = answer(question, lang, snap, snap.get("expert_name") or "", a["domain"] or "", version)
+    live = LiveFace.session_for(a, mode)
+    spoken = False
+    if r["kind"] == "unknown" and not strict and LiveFace.fills_gaps(a):
+        g = LiveFace.generate(a, snap, question, r["lang"], live)
+        if g and g.get("pending"):
+            # still writing (a tool, a slow model): the chat shows what's said so far and calls talk_more
+            _put_pending(g["pending"], a, version, mode, question, r, snap.get("expert_name") or "")
+            r.update(kind="pending", text=g["text"], job=g["pending"], why=None,
+                     face="live" if live is not None else "")
+            return r
+        if g:
+            spoken = g["spoken"]
+            _generated(r, g, version, snap.get("expert_name") or "")
+    return _settle(a, r, question, version, mode, live, spoken)
+
+
+def _generated(r, g, version, expert):
+    w = why("generated", version, expert)
+    w.update(tools=g.get("tools") or [], mode=g.get("mode") or "grounded")
+    r.update(text=g["text"], kind="generated", why=w)
+
+
+def _put_pending(job, a, version, mode, question, r, expert):
+    typing.cast(dict, anvil.server.session)["talk_pending"] = {
+        "job": job, "agent": a.get_id(), "version": version, "mode": mode, "question": question, "reply": dict(r),
+        "expert": expert}
+
+
+def _settle(a, r, question, version, mode, live, spoken):
+    """Log the question and, when the live face hasn't spoken the reply yet, have it say it."""
+    if r["kind"] in ("answer", "unknown", "generated") and not (mode == "preview" and a["is_demo"]):
+        row = app_tables.asks.add_row(agent=a, question=question, lang=r["lang"], topic_id=r["topic_id"] or "",
+                                      answered=r["kind"] == "answer", version=version, mode=mode, resolved=False,
+                                      created=C.now(), is_demo=bool(a["is_demo"]))
+        if r["kind"] == "generated":
+            try:  # its own statement: the column is new, and a missing column must not lose the question
+                row["reply"] = r["text"]
+            except Exception:
+                pass
+    if live is not None and not spoken:
+        spoken = LiveFace.say(live, r["text"], r["lang"])
+    r["face"] = "live" if spoken else ("lost" if live is not None else "")
+    return r
+
+
 @anvil.server.callable
-def talk_ask(ref, question, lang="", mode="live"):
+def talk_more(job):
+    """The rest of a gap answer the studio PC was still writing. Call again while reply["kind"] is "pending"."""
+    p = anvil.server.session.get("talk_pending")
+    j = LiveFace.gen_job(job)
+    if not isinstance(p, dict) or p.get("job") != job or j is None:
+        return C.fail("That answer is no longer coming. Ask again.")
+    a = app_tables.agents.get_by_id(p["agent"])
+    if a is None:
+        return C.fail("This agent isn't published any more.")
+    live = LiveFace.session_for(a, p["mode"])
+    g = LiveFace.gen_collect(a, j)
+    r = dict(p["reply"])
+    if g and g.get("pending"):
+        return C.ok(reply=dict(r, kind="pending", text=g["text"], job=job, why=None,
+                               face="live" if live is not None else ""))
+    typing.cast(dict, anvil.server.session)["talk_pending"] = None
+    spoken = False
+    if g:
+        spoken = g["spoken"]
+        _generated(r, g, p["version"], p["expert"])
+    return C.ok(reply=_settle(a, r, p["question"], p["version"], p["mode"], live, spoken))
+
+
+@anvil.server.callable
+def talk_ask(ref, question, lang="", mode="live", strict=False):
     """ref = slug (live) or agent id (preview: the editor's Try tab, current approved topics, team only)."""
     question = C.text(question, 300)
     if len(question) < 2:
         return C.fail("Type a question first.")
     if C.rate_limited("talk", 40, 600):
         return C.fail("That's a lot of questions in a few minutes. Take a breather and try again soon.")
-    if mode == "preview":
-        a, me, role = Agents.load_agent(ref, need=("owner", "expert", "viewer", "admin"))
-        snap = Versions.snapshot(a)
-        version = 0
-    else:
-        a = app_tables.agents.get(slug=C.text(ref, 60)) if ref else None
-        snap = live_snapshot(a)
-        if a is None or snap is None:
-            return C.fail("This agent isn't published any more.")
-        version = a["live_version"] or 0
-    r = answer(question, lang, snap, snap.get("expert_name") or "", a["domain"] or "", version)
-    if r["kind"] in ("answer", "unknown") and not (mode == "preview" and a["is_demo"]):
-        app_tables.asks.add_row(agent=a, question=question, lang=r["lang"], topic_id=r["topic_id"] or "",
-                                answered=r["kind"] == "answer", version=version, mode=mode, resolved=False,
-                                created=C.now(), is_demo=bool(a["is_demo"]))
-    return C.ok(reply=r)
+    mode = "preview" if mode == "preview" else "live"
+    got = resolve(ref, mode)
+    if got is None:
+        return C.fail("This agent isn't published any more.")
+    a, snap, version = got
+    return C.ok(reply=respond(a, snap, version, mode, question, lang, bool(strict)))
 
 
 # ---------------------------------------------------------------- presenter mode (#demo)

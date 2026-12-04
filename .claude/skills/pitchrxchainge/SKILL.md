@@ -158,6 +158,32 @@ tools/                     check.py, assets.py, build_icons.py, make_icons.py, u
   question from the live snapshot and keeps it only if `answer()` gives the expected kind. Chat gained
   `ask(text, lang)`, `set_lang`, `set_voice`.
 - Tests read `innerText` where hidden Labels matter (a hidden Label still has textContent).
+- **Live face (2026-11-28)**: the photo-real face on live video, rendered on the user's PC (`../agent-face`:
+  LiveTalking + Wav2Lip + Kokoro) and steered from here. Read `pc/README.md` first. The pieces:
+  - `pc/bridge.py` runs on the PC inside the face server (agent-face/run_face.py calls `attach()` when .env has
+    `ANVIL_UPLINK_KEY`). It joins over **Anvil Uplink**, says hello every 30 s (`face_pc_hello`, trusted callers only)
+    with a secret it made up, and registers `face_pc_offer / say / stop / close / hear / generate / status`, each of
+    which demands that secret. `--fake` = the stand-in test card (no GPU).
+  - `server_code/LiveFace.py`: the PC's state in app_settings `face_pc` (online = hello under 100 s ago), `PHOTO_FACES`
+    (the catalog: label, still in theme/assets/faces), `view()` (talk pages: photo / poster / on), `studio_view()`
+    (editor), Cloudflare TURN (`ice_servers`, secrets `cf_turn_key_id` + `cf_turn_api_token`, cached 12 h in
+    app_settings `turn_cache`), and the visitor's callables `live_begin` (ICE servers) -> `live_connect` (offer in,
+    answer out, the seat id kept in `anvil.server.session["live"]`) -> `live_greet` / `live_hear` (clip -> text ->
+    `Talk.respond`) / `live_stop` / `live_end`. `generate()` = gap answers. Admin: `admin_live`, `set_demo_gaps`.
+  - `Talk.respond()` is the one place a reply is made (typed or spoken): approved answer, optional gap answer, the
+    asks row, then `LiveFace.say` when this browser has a live session with this agent. `reply["face"]` = "live" |
+    "lost" | "". `Talk.resolve(ref, mode)` finds (agent, snapshot, version).
+  - Browser: `theme/assets/as-live.js` (`AS.Live`: receive-only WebRTC, one offer with all addresses, autoplay with a
+    "Tap for sound" fallback, MediaRecorder hold-to-speak with tap-to-latch and keyboard, hang-up on pagehide),
+    wrapped by `client_code/live.py`, driven by `Components/Chat` (`_live` off | connecting | on; classes `has-photo`,
+    `is-connecting`, `is-live` on `.as-chat`; while live the ask row moves under the face with CSS `order`).
+  - The photo face is read from the agent row (`agents.face.photo`), not from the published snapshot: it applies on
+    save. New columns `agents.gaps` ("grounded" | "approved") and `asks.reply` are read through `LiveFace.col()` and
+    written in their own guarded statements, so an unaccepted schema change breaks nothing.
+  - Tests: server tests register a fake PC (`fake_pc`, `anvil.server.as_pc()` in the mock); `python -I
+    tools/live_e2e.py` runs the real path with `bridge.py --fake` (App Server started with `--uplink-key`, Chrome's
+    fake microphone plays a Windows-voice question, real Whisper on the CPU); `--shots DIR` photographs the live
+    state. The real GPU face is checked by hand (pc/README.md).
 
 ## Recipes
 
@@ -185,6 +211,10 @@ tools/                     check.py, assets.py, build_icons.py, make_icons.py, u
 - Heredocs in the Bash tool mangle quotes: write files with the Write tool.
 - A script's `el.focus()` doesn't always match `:focus-visible`, so tests check focus rings through the CSS rules,
   not computed styles. Never put `outline: none` on `input:focus` without `:not([type=checkbox]):not([type=radio])`.
+- Live face: aiortc waits 5 s for every network adapter before answering an offer (virtual adapters never
+  answer): `bridge.quick_gather()` caps it, and as-live.js stops gathering once the relay (or public) address is
+  there. Connecting went from 8 s to 2 s. Killing Chrome without closing the call holds a seat about 30 s (ICE
+  timeout); a real tab close hangs up at once (pagehide). On a loaded PC the e2e's Whisper step can take 15 s.
 - Never write Anvil's theme-colour token pattern (percent, `color:`, name, percent) in theme.css.
 
 ## Privacy & Terms (legal kit)

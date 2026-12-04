@@ -1,8 +1,9 @@
 /* Agent Studio face engine: an SVG face that blinks, glances at the pointer, lip-syncs to text and (optionally)
    speaks it with the browser's voice. Plain JS, no library. Used by Components/Face (Python) through client_code/face.py.
 
-     AS.faceSVG(cfg)                 static SVG string (thumbnails)
-     var f = AS.Face(el, cfg, opts)  live face in el. opts: {live: true}  (false = static, no timers)
+     AS.faceSVG(cfg, opts)           static SVG string (thumbnails). opts {photo: true}: the photo face, if cfg has one
+     var f = AS.Face(el, cfg, opts)  live face in el. opts: {live: true, photo: false}  (live false = static, no timers;
+                                     photo true + cfg.photo = the still photo, with talking/thinking shown as a ring)
        f.set(cfg)                    redraw with a new look (keeps running)
        f.talk(text, lang, speak)     mouth moves through the text; speak=true also reads it aloud. Returns a Promise.
        f.think(on)                   eyes up + "thinking" brows while an answer is on its way
@@ -10,7 +11,8 @@
        f.destroy()                   remove timers and listeners
      AS.OPTIONS                      the choices the Look tab offers
      AS.speechOK()                   true if the browser can speak
-   cfg keys: skin hair hairStyle eyes brows glasses accessory shirt bg voice{rate,pitch}  (all optional) */
+   cfg keys: skin hair hairStyle eyes brows glasses accessory shirt bg voice{rate,pitch} photo  (all optional)
+   AS.PHOTOS: the photo faces (theme/assets/faces/<key>.jpg), same keys as PHOTO_FACES in server_code/LiveFace.py */
 (function () {
   'use strict';
   var AS = window.AS = window.AS || {};
@@ -128,7 +130,16 @@
       '</g></svg>';
   }
 
-  AS.faceSVG = function (cfg) { return svg(pick(cfg), {}); };
+  AS.PHOTOS = ['mireille', 'theo', 'margaux'];
+  function photoOf(cfg) {
+    var k = cfg && cfg.photo;
+    return (k && AS.PHOTOS.indexOf(String(k)) >= 0) ? '_/theme/faces/' + k + '.jpg' : '';
+  }
+  function photoHTML(src) { return '<img class="as-face-photo" src="' + esc(src) + '" alt="" draggable="false">'; }
+  AS.faceSVG = function (cfg, opts) {
+    var src = opts && opts.photo ? photoOf(cfg) : '';
+    return src ? photoHTML(src) : svg(pick(cfg), {});
+  };
   AS.speechOK = function () { return !!(window.speechSynthesis && window.SpeechSynthesisUtterance); };
 
   // letters -> mouth shapes
@@ -166,7 +177,16 @@
     opts = opts || {};
     var live = opts.live !== false;
     var c = pick(cfg), st = { mouth: 'smile' }, timers = [], raf = 0, talking = null, dead = false;
-    function draw() { if (!dead) el.innerHTML = svg(c, st); }
+    var photo = opts.photo ? photoOf(cfg) : '';
+    function draw() {
+      if (dead) return;
+      if (!photo) { el.classList.remove('is-photo', 'is-talking', 'is-thinking'); el.innerHTML = svg(c, st); return; }
+      var img = el.querySelector('img.as-face-photo');
+      if (!img || img.getAttribute('src') !== photo) el.innerHTML = photoHTML(photo);
+      el.classList.add('is-photo');
+      el.classList.toggle('is-talking', !!talking);
+      el.classList.toggle('is-thinking', !!st.think && !talking);
+    }
     function later(fn, ms) { var id = setTimeout(fn, ms); timers.push(id); return id; }
     function blinkLoop() {
       if (dead || !live) return;
@@ -192,7 +212,7 @@
       st.mouth = 'smile'; st.bob = 0; draw();
     }
     var api = {
-      set: function (cfg2) { c = pick(cfg2); draw(); },
+      set: function (cfg2) { c = pick(cfg2); photo = opts.photo ? photoOf(cfg2) : ''; draw(); },
       think: function (on) { st.think = !!on; st.mouth = on ? 'rest' : 'smile'; draw(); },
       stop: stop,
       talk: function (text, lang, speak) {

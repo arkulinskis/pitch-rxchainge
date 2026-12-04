@@ -47,7 +47,8 @@
 
   try {
     // ---- landing (visitors)
-    await page('#landing', () => $('.lp-hero') && $('.hd .as-face svg'), 'landing with the hero face');
+    await page('#landing', () => $('.lp-hero') && $('.hd .as-face img.as-face-photo, .hd .as-face svg'), 'landing with the hero face');
+    ok($$('.as-face img.as-face-photo').length >= 3, 'landing: the demo guides show their photo faces');
     ok($('.lp-hero a[href="#auth/signup"]'), 'landing: hero with a sign-up link');
     ok($$('.gc').length === 3, 'landing: three demo guides');
     ok(/Approved by|Approuv/.test($('.hd-stamp').textContent), 'landing: the answer carries the expert approval stamp');

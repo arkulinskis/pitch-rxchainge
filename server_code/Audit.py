@@ -24,8 +24,9 @@ ACTIONS = {
     "submitted": "Sent to the expert", "approved": "Approved", "changes": "Changes asked", "deleted": "Topic deleted",
     "published": "Version published", "rollback": "Older version made live", "unpublished": "Taken offline",
     "expert": "Expert changed", "source_added": "Source added", "source_removed": "Source removed",
+    "escalated": "Passed to the expert by the agent",
 }
-KINDS = {"review": ("submitted", "approved", "changes", "reopened"),
+KINDS = {"review": ("submitted", "approved", "changes", "reopened", "escalated"),
          "content": ("agent_created", "created", "edited", "deleted", "source_added", "source_removed"),
          "publish": ("published", "rollback", "unpublished", "expert")}
 

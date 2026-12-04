@@ -25,6 +25,8 @@ class Look(LookTemplate):
         self.cfg: dict = dict(self._saved)
         for key, label, color in GROUPS:
             getattr(self, "p_" + key).add_event_handler("x-pick", self._pick)
+        self.p_photo.add_event_handler("x-pick", self._pick)
+        self.studio: dict = page.data.get("live") or {}
         if not engine.speech_ok():
             anvil.js.get_dom_node(self.voice_note).textContent = "This browser can't read aloud; visitors whose browsers can will hear the voice."
         setattr(anvil.js.get_dom_node(self.hear), "checked", engine.speech_ok())
@@ -46,6 +48,7 @@ class Look(LookTemplate):
                               "label": ("%s %d" % (label, i + 1)) if color else engine.LABELS.get(value, value),
                               "on": self.cfg.get(key) == value, "enabled": self.can_edit})
             getattr(self, "p_" + key).items = items
+        self._draw_photo()
         rate, pitch = self._voice()
         r, p = anvil.js.get_dom_node(self.rate), anvil.js.get_dom_node(self.pitch)
         setattr(r, "value", str(rate))
@@ -60,11 +63,34 @@ class Look(LookTemplate):
         self.save_button.enabled = dirty
         self.reset_button.visible = dirty and self.can_edit
 
+    def _draw_photo(self):
+        """The photo faces the app knows, and whether the studio PC has the chosen one ready right now."""
+        faces = self.studio.get("faces") or []
+        chosen = self.cfg.get("photo") or ""
+        items = [{"group": "photo", "value": "", "color": "", "label": "Drawn face only", "on": not chosen,
+                  "enabled": self.can_edit}]
+        items += [{"group": "photo", "value": f["key"], "color": "", "label": f["label"], "on": chosen == f["key"],
+                   "enabled": self.can_edit} for f in faces]
+        self.p_photo.items = items
+        f = next((x for x in faces if x["key"] == chosen), None)
+        self.photo_row.visible = f is not None
+        if f is not None:
+            img = anvil.js.get_dom_node(self.photo_img)
+            img.setAttribute("src", f["poster"])
+            img.setAttribute("alt", "%s, a photo-real face" % f["label"])
+            where = ("The studio PC is online and has this face ready." if f["ready"]
+                     else "The studio PC is online, but this face isn't prepared on it yet." if self.studio.get("online")
+                     else "The studio PC is offline right now: visitors get the drawn face until it's back.")
+            self.photo_note.text = "%s %s" % (f["about"], where)
+
     def _pick(self, group, value, **event_args):
         if not self.can_edit:
             return
         k = state.focus_key()
-        self.cfg[group] = value
+        if group == "photo" and not value:
+            self.cfg.pop("photo", None)
+        else:
+            self.cfg[group] = value
         self._draw()
         panel = getattr(self, "p_" + group)
         state.refocus(panel, k)
@@ -90,10 +116,12 @@ class Look(LookTemplate):
 
     @handle("shuffle_button", "click")
     def shuffle_button_click(self, **event_args):
-        voice = self.cfg.get("voice")
+        voice, photo = self.cfg.get("voice"), self.cfg.get("photo")
         self.cfg = engine.random_face()
         if voice:
             self.cfg["voice"] = voice
+        if photo:
+            self.cfg["photo"] = photo
         self._draw()
 
     @handle("reset_button", "click")

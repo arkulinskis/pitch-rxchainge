@@ -15,7 +15,7 @@ from anvil.tables import app_tables
 import anvil.tables as tables
 
 from . import common as C
-from . import DemoContent, DemoData, Engine
+from . import DemoContent, DemoData, Engine, LiveFace
 
 TONES = ["warm", "witty", "precise", "calm"]
 KINDS = ["guide", "notes", "faq", "leaflet", "review"]
@@ -84,7 +84,13 @@ def agent_full(a, role):
             "scope_fr": a["scope_fr"] or "", "refuse": list(a["refuse"] or []), "greeting_en": a["greeting_en"] or "",
             "greeting_fr": a["greeting_fr"] or "", "face": a["face"] or {}, "status": a["status"] or "draft",
             "live_version": a["live_version"] or 0, "owner": C.name_of(a["owner"]), "demo": bool(a["is_demo"]),
-            "updated": C.iso(a["updated"])}
+            "updated": C.iso(a["updated"]), "gaps": LiveFace.col(a, "gaps") if LiveFace.col(a, "gaps") in LiveFace.GAP_MODES else "approved",
+            "tools": list(LiveFace.col(a, "tools", []) or [])}
+
+
+def _tools_catalog():
+    from . import Tools
+    return Tools.catalog()
 
 
 def checklist(a, n):
@@ -182,15 +188,17 @@ def get_agent(agent_id):
         key = " ".join(Engine.words(q["question"]))
         if key in seen:  # the same question asked again: one row with a count
             seen[key]["count"] += 1
+            seen[key]["reply"] = seen[key]["reply"] or LiveFace.col(q, "reply")
             continue
         seen[key] = {"id": q.get_id(), "question": q["question"], "lang": q["lang"] or "en", "when": C.iso(q["created"]),
-                     "mode": q["mode"] or "live", "count": 1}
+                     "mode": q["mode"] or "live", "count": 1, "reply": LiveFace.col(q, "reply")}
         gaps.append(seen[key])
     gaps = gaps[:40]
     asked = len(app_tables.asks.search(agent=a, mode="live"))
     return {"agent": agent_full(a, role), "role": role, "can_edit": can_edit(role), "is_owner": role == "owner",
             "counts": n, "checklist": checklist(a, n), "sources": sources, "topics": topics, "versions": versions,
-            "gaps": gaps, "asked": asked, "tones": TONES, "kinds": KINDS}
+            "gaps": gaps, "asked": asked, "tones": TONES, "kinds": KINDS, "live": LiveFace.studio_view(),
+            "tools": _tools_catalog()}
 
 
 FIELDS = {"name": 40, "tagline_en": 120, "tagline_fr": 140, "domain": 60, "tone": 12, "scope_en": 600,
@@ -215,6 +223,17 @@ def update_agent(agent_id, fields):
         changes["refuse"] = [C.text(x, 60) for x in items if C.text(x, 60)][:20]
     changes["updated"] = C.now()
     a.update(**changes)
+    if "gaps" in fields:
+        try:  # a newer column, written on its own so an unaccepted schema change can't block the rest
+            a["gaps"] = fields["gaps"] if fields["gaps"] in LiveFace.GAP_MODES else "approved"
+        except Exception:
+            return C.fail("Saved, except the gap setting: the app's database needs its latest update first.")
+    if "tools" in fields:
+        from . import Tools
+        try:
+            a["tools"] = Tools.clean(fields["tools"] if isinstance(fields["tools"], list) else [])
+        except Exception:
+            return C.fail("Saved, except the tools: accept the app's database update (agents.tools) in Anvil first.")
     return C.ok(agent=agent_full(a, role))
 
 
@@ -232,6 +251,8 @@ def set_face(agent_id, face):
         rate = min(1.4, max(0.7, float(v.get("rate") or 1)))
         pitch = min(1.6, max(0.5, float(v.get("pitch") or 1)))
         clean["voice"] = {"rate": round(rate, 2), "pitch": round(pitch, 2)}
+    if LiveFace.photo_key(face):  # the photo-real face for live video: only ones the app knows
+        clean["photo"] = LiveFace.photo_key(face)
     a.update(face=clean, updated=C.now())
     return C.ok(face=clean)
 

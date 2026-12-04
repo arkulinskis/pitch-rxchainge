@@ -27,7 +27,7 @@ TEMPLATES = {
         "refuse": ["allergy advice", "booking on your behalf"],
         "face": {"skin": "#EBB897", "hair": "#4A2E1F", "hairStyle": "bob", "eyes": "#3B2A20", "brows": "soft",
                  "glasses": "round", "accessory": "earrings", "shirt": "#B0007A", "bg": "#F8E3F0",
-                 "voice": {"rate": 1, "pitch": 1.1}},
+                 "voice": {"rate": 1, "pitch": 1.1}, "photo": "mireille"},
         "sources": [
             ("Hélène's classics notes", "notes",
              "Schwartz's on Saint-Laurent Boulevard has been slicing Montréal smoked meat since 1928. Regulars order "
@@ -103,7 +103,7 @@ TEMPLATES = {
         "refuse": ["allergy advice", "anything illegal"],
         "face": {"skin": "#8D5A3B", "hair": "#1F1714", "hairStyle": "short", "eyes": "#2A2A2A", "brows": "straight",
                  "glasses": "none", "accessory": "none", "shirt": "#1B1A22", "bg": "#E1EFEC",
-                 "voice": {"rate": 1.08, "pitch": 0.9}},
+                 "voice": {"rate": 1.08, "pitch": 0.9}, "photo": "theo"},
         "sources": [
             ("Karim's night list", "notes",
              "La Banquise is open around the clock and is the go-to after midnight. The Mile End bagel bakeries famously "
@@ -158,7 +158,7 @@ TEMPLATES = {
         "refuse": ["allergy advice", "booking on your behalf"],
         "face": {"skin": "#F6D7C3", "hair": "#B4473A", "hairStyle": "wavy", "eyes": "#4C6A3A", "brows": "arched",
                  "glasses": "none", "accessory": "scarf", "shirt": "#3E5A99", "bg": "#E9E4F2",
-                 "voice": {"rate": 0.95, "pitch": 1}},
+                 "voice": {"rate": 0.95, "pitch": 1}, "photo": "margaux"},
         "sources": [
             ("Sophie's special-occasion notes", "notes",
              "Joe Beef in Little Burgundy is the name everyone mentions for a big night: generous, rich, very Montréal. "

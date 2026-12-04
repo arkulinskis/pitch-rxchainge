@@ -45,17 +45,19 @@ SEO = {
   "Only approved answers reach the public agent",
   "Versions with one-click rollback",
   "Public chat page with a lip-synced face and optional voice",
+  "Live face: a photo-real face on live video that speaks every approved answer, when the studio computer is online",
+  "Hold to speak: ask out loud in English or French",
   "Unanswered questions collected and turned into new topics",
   "Templates to start from, and polite refusals for off-limits subjects"
  ],
  "faq": [
   [
    "Can the agent make things up?",
-   "No. It answers only with topics the expert approved. If nothing fits, it says it doesn't know yet and logs the question for the team."
+   "Not by default. It answers only with topics the expert approved, and if nothing fits it says it doesn't know yet and logs the question for the team. An owner can switch on gap answers: then a reply is phrased from the approved answers and sources only, marked as not yet reviewed, and logged for the expert."
   ],
   [
    "Does it use an AI model?",
-   "Not in this version. Drafting picks the sentences from your sources that fit the question, and matching uses plain rules, behind the expert's approval."
+   "Approved answers never touch one: drafting picks the sentences from your sources that fit the question, and matching uses plain rules. Two optional parts do: spoken questions are turned into text by a speech model, and gap answers, when the owner switches them on, are written by Anthropic's Claude from the approved material only."
   ],
   [
    "Does it work in French?",
@@ -68,7 +70,7 @@ SEO = {
  ],
  "free": True,
  "site": "",
- "updated": "2026-11-19",
+ "updated": "2026-11-28",
  "icon": "icon-512.png",
  "colors": {
   "bg": "#F7F5F2",

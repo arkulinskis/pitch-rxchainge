@@ -51,6 +51,14 @@
     ok(/0 people/.test(document.body.textContent), 'users: search');
     await page('#admin/demo', () => $('.ad-demo'));
     ok(/Status:/.test($('.ad-demo').textContent), 'demo: status line');
+    await page('#admin/live', () => $('.ad-live') && /Online|Offline/.test($('.anvil-role-ad-live-status').textContent));
+    ok(/Relay:/.test($('.ad-live').textContent), 'live face: the studio PC status and the relay line');
+    const gaps = $('.ad-live input[type=checkbox]');
+    const before = gaps.checked;
+    gaps.click(); await sleep(2500); gaps.click(); await sleep(2500);
+    await page('#admin/overview', () => $$('.ad-stat').length >= 3);
+    await page('#admin/live', () => $('.ad-live') && /Online|Offline/.test($('.anvil-role-ad-live-status').textContent));
+    ok($('.ad-live input[type=checkbox]').checked === before, 'live face: the demo-gaps switch saved twice (back as it was)');
     log.push('PASSED');
     return { ok: true, log };
   } catch (e) {

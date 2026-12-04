@@ -31,6 +31,7 @@ KEY = "pitchrxchainge"
 NAME, IMAGE = KEY + "-dev", "anvilworks/anvil-app-server:1.18.0"
 PORT = 3100 + sum(map(ord, KEY)) % 800  # one port per app, so several apps can run side by side
 URL = "http://localhost:%d" % PORT
+UPLINK_KEY = "local-face-key"  # the stand-in studio PC of tools/live_e2e.py links itself with this (local only)
 AXE = pathlib.Path("C:/Users/arkvi/Documents/CLAUDE/APP_MAKER/vendor/axe-core/axe.min.js")  # a11y.js's checker
 
 
@@ -64,7 +65,7 @@ def start(restart=False):
         sh("docker", "volume", "rm", KEY + "-app", check=False)  # fresh copy: no files left over from old versions
         sh("docker", "create", "--name", NAME, "-p", "%d:%d" % (PORT, PORT), "-v", KEY + "-app:/apps/MainApp",
            "-v", KEY + "-data:/anvil-data", IMAGE, "--app", "MainApp", "--origin", URL,
-           "--auto-migrate", "--secret", "admin_emails=admin@example.com")  # new tables/columns apply to the local database (--ignore-invalid-schema would block that)
+           "--auto-migrate", "--secret", "admin_emails=admin@example.com", "--uplink-key", UPLINK_KEY)  # new tables/columns apply to the local database (--ignore-invalid-schema would block that)
         copy_app()
         sh("docker", "start", NAME)
         print("starting the App Server ...")

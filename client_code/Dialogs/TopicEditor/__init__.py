@@ -95,9 +95,9 @@ class TopicEditor(TopicEditorTemplate):
             r = anvil.server.call("topic_history", self.topic.get("id"))
             ev = [dict(e, compact=True) for e in r.get("events") or []]
             self.hist_panel.items = ev
-            self.hist_empty.text = "" if ev else "No recorded steps yet: the history starts with the next save, review or approval."
+            self.hist_empty.text = "" if ev else (r.get("error") or "No recorded steps yet: the history starts with the next save, review or approval.")
             self.hist_empty.visible = not ev
-            self._hist_loaded = True
+            self._hist_loaded = not r.get("error")
         self.hist_body.visible = on
         anvil.js.get_dom_node(self.hist_text).textContent = "Hide the history" if on else "Show this topic's history"
         anvil.js.get_dom_node(self.hist_btn).setAttribute("aria-expanded", "true" if on else "false")

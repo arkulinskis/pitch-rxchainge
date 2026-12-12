@@ -73,7 +73,8 @@ def events_for(agent, limit=300):
     try:
         rows = tb.search(tables.order_by("when", ascending=False), agent=agent)
         return [event_dict(r) for r in rows[:limit]]
-    except Exception:
+    except Exception as e:  # noqa: BLE001  shown as "trail not ready", so make the real cause findable
+        print("audit events_for failed: %r" % (e,))
         return None
 
 
@@ -164,8 +165,9 @@ def topic_history(topic_id):
     try:
         rows = tb.search(tables.order_by("when", ascending=False), agent=t["agent"], topic_id=topic_id)
         return {"events": [event_dict(r) for r in rows[:40]]}
-    except Exception:
-        return {"events": []}
+    except Exception as e:  # noqa: BLE001
+        print("audit topic_history failed: %r" % (e,))
+        return {"events": [], "error": "The history could not be loaded just now."}
 
 
 @anvil.server.callable(require_user=True)

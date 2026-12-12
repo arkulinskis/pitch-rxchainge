@@ -183,8 +183,8 @@ def _settle(a, r, question, version, mode, live, spoken):
         if r["kind"] == "generated":
             try:  # its own statement: the column is new, and a missing column must not lose the question
                 row["reply"] = r["text"]
-            except Exception:
-                pass
+            except Exception as e:  # noqa: BLE001
+                print("asks.reply not saved: %r" % (e,))
     if live is not None and not spoken:
         spoken = LiveFace.say(live, r["text"], r["lang"])
     r["face"] = "live" if spoken else ("lost" if live is not None else "")

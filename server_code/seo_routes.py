@@ -69,8 +69,8 @@ SEO = {
   ]
  ],
  "free": True,
- "site": "",
- "updated": "2026-11-28",
+ "site": "https://agentstudio.arkvital.com",
+ "updated": "2026-12-18",
  "icon": "icon-512.png",
  "colors": {
   "bg": "#F7F5F2",

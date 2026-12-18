@@ -37,7 +37,7 @@ TOOLS = {
                    "about": "Searches the web and answers from what it finds (App Secret tavily_api_key)."},
 }
 TICKET_S = 120
-UA = "AgentStudio/1.1 (+https://pitch-for-rxchainge.anvil.app)"
+UA = "AgentStudio/1.1 (+https://agentstudio.arkvital.com)"
 
 
 def _secret(name):

@@ -6,7 +6,7 @@
 around them with an offset instead of whole files.
 
 **What it is:** Build a talking, bilingual agent from one expert's notes. Every answer is drafted from their sources and approved by them before it goes live.
-**Live:** https://pitch-for-rxchainge.anvil.app · **Repo:** github.com/arkulinskis/pitch-rxchainge · **Layout:** native Anvil Forms · **Deploy:** master
+**Live:** https://agentstudio.arkvital.com · **Repo:** github.com/arkulinskis/pitch-rxchainge · **Layout:** native Anvil Forms · **Deploy:** master
 **Guide** (workflow, design rules, product knowledge): `.claude/skills/pitchrxchainge/SKILL.md`
 
 ## How to change it

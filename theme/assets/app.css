@@ -1,47 +1,68 @@
+@import url("https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&display=swap");
 /* app.css: design tokens (light + dark) and shared pieces, each page's styles, and at the end the role layer that
    gives Anvil components (Button, Label, TextBox, notifications, dialogs, RepeatingPanel grids) the same look.
    Restyle the app by changing the tokens at the top (both the light and the dark blocks). */
 
 /* core.css: design tokens + the shared components. Restyle an app mostly by changing the tokens below
    (colours, fonts, radius, shadow); fonts are loaded in web/head.html. Light and dark are both required. */
+/* Style: UI Design Handbook 14 Glassmorphism, palette A "Violet glass" (BG #0B1026, Surface #172554, Text #F4F7FF,
+   Primary #9B8CFF, Accent #64D8CB). Dark = the handbook palette; light = the same violet + teal light through frosted
+   white glass over a pale lilac field. Glass recipe: --g-glass tint + --g-blur + --g-edge highlight border + --g-shadow. */
 :root {
-  --c-bg: #F7F5F2;          /* page: warm paper, like a journal */
-  --c-surface: #FFFFFF;     /* cards, menus, inputs */
-  --c-surface-2: #EFEBE6;   /* subtle fills, hovers */
-  --c-ink: #1B1A22;         /* text */
-  --c-muted: #57525F;       /* secondary text */
-  --c-faint: #67626E;       /* hints, placeholders (4.5:1 on every surface: WCAG AA) */
-  --c-line: #E2DCD4;        /* borders */
-  --c-brand: #B0007A;       /* deep magenta: actions, links, focus (6.7:1 on white) */
+  --c-bg: #ECEEF9;          /* page: pale lilac field under the aurora */
+  --c-surface: #FFFFFF;     /* inputs, menus (glass panels use --g-glass over it) */
+  --c-surface-2: #E2E5F6;   /* subtle fills, hovers */
+  --c-ink: #0B1026;         /* text: the handbook BG as ink */
+  --c-muted: #3D466C;       /* secondary text */
+  --c-faint: #555E84;       /* hints, placeholders (4.5:1+ on every surface) */
+  --c-line: #CDD3EC;        /* borders */
+  --c-brand: #5A45DB;       /* violet: actions, links, focus (the handbook #9B8CFF deepened for light glass) */
   --c-brand-ink: #FFFFFF;   /* text on brand */
-  --c-brand-soft: #F8E3F0;  /* brand tints */
-  --c-accent: #2E6F6A;      /* teal = approved */
-  --c-good: #2E6F6A; --c-good-soft: #E1EFEC;
+  --c-brand-soft: #E6E2FF;  /* brand tints */
+  --c-accent: #0D7468;      /* teal = approved */
+  --c-good: #0D7468; --c-good-soft: #D9F2EE;
   --c-warn: #8A5300; --c-warn-soft: #FAEEDB;
   --c-bad: #B3261E;  --c-bad-soft: #FBE6E4;
   --c-on-status: #fff;
-  --radius: 12px; --radius-sm: 8px;
-  --shadow: 0 1px 2px rgba(27, 26, 34, .04), 0 6px 18px rgba(27, 26, 34, .06);
-  --shadow-lg: 0 18px 48px rgba(27, 26, 34, .14);
-  --font-body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-display: "Newsreader", Georgia, "Times New Roman", serif;
+  --radius: 20px; --radius-sm: 14px;
+  --shadow: inset 0 1px 0 rgba(255, 255, 255, .9), 0 10px 30px rgba(43, 36, 120, .08);
+  --shadow-lg: inset 0 1px 0 rgba(255, 255, 255, .9), 0 24px 60px rgba(43, 36, 120, .18);
+  --font-body: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Outfit", "Manrope", system-ui, "Segoe UI", sans-serif;
   --maxw: 1160px;
   --header-h: 64px;
+  /* glass */
+  --g-glass: linear-gradient(140deg, rgba(255, 255, 255, .8), rgba(255, 255, 255, .62));
+  --g-glass-solid: rgba(255, 255, 255, .92);
+  --g-edge: rgba(90, 69, 219, .16); --g-edge-hi: rgba(90, 69, 219, .32);
+  --g-blur: blur(20px) saturate(150%);
+  --g-glow: rgba(90, 69, 219, .28);
+  --g-field-a: rgba(155, 140, 255, .34); --g-field-b: rgba(100, 216, 203, .26); --g-field-c: rgba(155, 140, 255, .18);
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --c-bg: #121117; --c-surface: #1C1A22; --c-surface-2: #26232E; --c-ink: #EEEAF0; --c-muted: #B4AEBB; --c-faint: #9A94A2;
-    --c-line: #34303D; --c-brand: #F27AC4; --c-brand-ink: #1B0A14; --c-brand-soft: #3A1630; --c-accent: #6FC7BB;
-    --c-good: #6FC7BB; --c-good-soft: #15302C; --c-warn: #E6B35A; --c-warn-soft: #2E2410; --c-bad: #FF8A80; --c-bad-soft: #351B1A; --c-on-status: #121117;
-    --shadow: none; --shadow-lg: 0 18px 50px rgba(0, 0, 0, .5); color-scheme: dark;
+    --c-bg: #0B1026; --c-surface: #172554; --c-surface-2: #1F2F66; --c-ink: #F4F7FF; --c-muted: #BCC5E3; --c-faint: #A3ADD2;
+    --c-line: #34457F; --c-brand: #9B8CFF; --c-brand-ink: #0B1026; --c-brand-soft: #25265C; --c-accent: #64D8CB;
+    --c-good: #64D8CB; --c-good-soft: #133D4A; --c-warn: #F2C46B; --c-warn-soft: #3A2E17; --c-bad: #FF9AA8; --c-bad-soft: #3C1A34; --c-on-status: #0B1026;
+    --shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 18px 44px rgba(2, 4, 16, .4);
+    --shadow-lg: inset 0 1px 0 rgba(255, 255, 255, .16), 0 24px 60px rgba(2, 4, 16, .55);
+    --g-glass: linear-gradient(140deg, rgba(23, 37, 84, .74), rgba(23, 37, 84, .5)); --g-glass-solid: rgba(23, 37, 84, .94);
+    --g-edge: rgba(244, 247, 255, .18); --g-edge-hi: rgba(244, 247, 255, .34); --g-glow: rgba(155, 140, 255, .45);
+    --g-field-a: rgba(155, 140, 255, .36); --g-field-b: rgba(100, 216, 203, .2); --g-field-c: rgba(155, 140, 255, .16);
+    color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --c-bg: #121117; --c-surface: #1C1A22; --c-surface-2: #26232E; --c-ink: #EEEAF0; --c-muted: #B4AEBB; --c-faint: #9A94A2;
-    --c-line: #34303D; --c-brand: #F27AC4; --c-brand-ink: #1B0A14; --c-brand-soft: #3A1630; --c-accent: #6FC7BB;
-    --c-good: #6FC7BB; --c-good-soft: #15302C; --c-warn: #E6B35A; --c-warn-soft: #2E2410; --c-bad: #FF8A80; --c-bad-soft: #351B1A; --c-on-status: #121117;
-    --shadow: none; --shadow-lg: 0 18px 50px rgba(0, 0, 0, .5); color-scheme: dark;
+    --c-bg: #0B1026; --c-surface: #172554; --c-surface-2: #1F2F66; --c-ink: #F4F7FF; --c-muted: #BCC5E3; --c-faint: #A3ADD2;
+    --c-line: #34457F; --c-brand: #9B8CFF; --c-brand-ink: #0B1026; --c-brand-soft: #25265C; --c-accent: #64D8CB;
+    --c-good: #64D8CB; --c-good-soft: #133D4A; --c-warn: #F2C46B; --c-warn-soft: #3A2E17; --c-bad: #FF9AA8; --c-bad-soft: #3C1A34; --c-on-status: #0B1026;
+    --shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 18px 44px rgba(2, 4, 16, .4);
+    --shadow-lg: inset 0 1px 0 rgba(255, 255, 255, .16), 0 24px 60px rgba(2, 4, 16, .55);
+    --g-glass: linear-gradient(140deg, rgba(23, 37, 84, .74), rgba(23, 37, 84, .5)); --g-glass-solid: rgba(23, 37, 84, .94);
+    --g-edge: rgba(244, 247, 255, .18); --g-edge-hi: rgba(244, 247, 255, .34); --g-glow: rgba(155, 140, 255, .45);
+    --g-field-a: rgba(155, 140, 255, .36); --g-field-b: rgba(100, 216, 203, .2); --g-field-c: rgba(155, 140, 255, .16);
+    color-scheme: dark;
 }
 
 /* Design kit: motion tokens, browser surfaces, wrapping, press feedback, reduced motion (APP_MAKER/design/kit.css). */
@@ -556,16 +577,16 @@ anvil-dropzone { display: contents; }
 .anvil-notification .anvil-close, [data-notify="dismiss"] { min-width: 24px; min-height: 24px; }
 
 /* =====================================================================================================
-   Agent Studio (Clinical editorial: Newsreader + Figtree, deep magenta, teal = approved)
+   Agent Studio (Violet glass: Outfit + Manrope, violet primary, teal = approved)
    ===================================================================================================== */
 .ui h1, .ui h2, .ui h3, .ui h4 { font-weight: 600; letter-spacing: -.01em; }
-.ui h3, .ui h4 { font-family: var(--font-body); letter-spacing: 0; }
+.ui h3, .ui h4 { font-family: var(--font-display); letter-spacing: -.005em; }
 :is(.anvil-role-page-title, .anvil-role-sec-title, .anvil-role-card-title, .anvil-role-dlg-title, .anvil-role-au-title,
     .anvil-role-pf-title, .anvil-role-stat-num, .anvil-modal-title) { font-weight: 600 !important; letter-spacing: -.01em; }
 .anvil-modal-content .ui h2.dlg-h { font-weight: 600; }
 .ui-brand { font-weight: 600; font-size: 1.25rem; }
 .lp-hero h1 { font-weight: 600; letter-spacing: -.02em; }
-.lp-hero h1 em { font-style: italic; }
+.lp-hero h1 em { font-style: normal; background: linear-gradient(100deg, var(--c-brand) 10%, var(--c-accent) 90%); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .anvil-role-badge.anvil-role-badge-brand { background: var(--c-brand-soft); color: var(--c-brand); }
 .anvil-role-strong { font-weight: 600; }
 
@@ -1047,3 +1068,140 @@ anvil-dropzone { display: contents; }
 .anvil-role-ad-live-status { font-weight: 600; }
 .anvil-role-ad-live-status.anvil-role-on { color: var(--c-good); }
 .anvil-role-ad-live-status.anvil-role-off { color: var(--c-muted); }
+
+/* =====================================================================================================
+   Violet glass across the app (2026-12-19, approved round-C restyle). Translucent panels with backdrop blur, highlight
+   borders and a soft violet/teal aurora behind everything. Contrast comes from the tint, never from blur alone.
+   ===================================================================================================== */
+/* the field: a quiet aurora fixed behind every page */
+.ui-shell { position: relative; isolation: isolate; }
+.ui-shell::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(640px 520px at 86% -6%, var(--g-field-a), transparent 70%),
+    radial-gradient(560px 460px at 2% 46%, var(--g-field-c), transparent 70%),
+    radial-gradient(620px 520px at 96% 96%, var(--g-field-b), transparent 70%); }
+.ui h1, .ui h2, .anvil-role-page-title, .anvil-role-sec-title { letter-spacing: -.025em; }
+.ui a { text-decoration-color: color-mix(in srgb, var(--c-brand) 55%, transparent); }
+
+/* the glass recipe, shared by every panel */
+:is(.ui-card, .ui-item, .ac, .st-empty, .tc, .tr, .vr, .ar, .as-chat, .lk-voice, .lp-faq details, .te-col, .rr-col, .as-why) {
+  background: var(--g-glass); -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur);
+  border: 1px solid var(--g-edge); box-shadow: var(--shadow); }
+:is(.ui-card, .ui-item, .ac, .st-empty, .as-chat, .lk-voice) { border-radius: var(--radius); }
+.as-chat { border-radius: 28px; }
+.te-col, .rr-col { box-shadow: none; }
+@media (hover: hover) and (pointer: fine) {
+  :is(.ac, .tr):hover { border-color: var(--g-edge-hi); box-shadow: var(--shadow), 0 0 0 1px var(--g-edge-hi), 0 14px 40px var(--g-glow); }
+  .ac:hover { transform: translateY(-2px); }
+}
+.tc.on, .pk.on { border-color: var(--c-brand); background: var(--c-brand-soft); box-shadow: inset 0 0 0 1px var(--c-brand), 0 0 22px var(--g-glow); }
+.vr.live { border-color: var(--c-good); box-shadow: var(--shadow), 0 0 0 1px var(--c-good); }
+.gr, .cr { border-color: var(--g-edge-hi); border-radius: var(--radius-sm); background: color-mix(in srgb, var(--c-surface) 40%, transparent); }
+.ag-viewer { border: 1px solid var(--g-edge-hi); box-shadow: 0 0 30px var(--g-glow); }
+.ui-empty { border-color: var(--g-edge-hi); background: color-mix(in srgb, var(--c-surface) 35%, transparent); border-radius: var(--radius); }
+
+/* faces float on a small aurora halo */
+:is(.ac-face, .ag-face, .tc-face, .rr-face, .lk-face) .as-face, .ac-face, .ag-face { border-radius: 50%; }
+.ac-face, .ag-face { box-shadow: 0 0 0 1px var(--g-edge-hi), 0 0 24px var(--g-glow); }
+
+/* buttons: glowing violet primary, glass secondary */
+:is(.ui-btn, .anvil-role-btn > button, a.anvil-role-btn) { border-radius: 16px; border-color: var(--g-edge-hi);
+  background: color-mix(in srgb, var(--c-surface) 62%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22); }
+:is(.ui-btn, .anvil-role-btn > button, a.anvil-role-btn):hover { border-color: var(--c-brand); }
+:is(.ui-btn.primary, .anvil-role-btn.anvil-role-btn-primary > button, a.anvil-role-btn.anvil-role-btn-primary) {
+  background: var(--c-brand); border-color: color-mix(in srgb, var(--c-brand) 60%, #fff); color: var(--c-brand-ink);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), 0 8px 26px var(--g-glow); }
+:is(.ui-btn.primary, .anvil-role-btn.anvil-role-btn-primary > button, a.anvil-role-btn.anvil-role-btn-primary):hover {
+  opacity: 1; background: color-mix(in srgb, var(--c-brand) 86%, #fff); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 10px 32px var(--g-glow); }
+:is(.ui-btn.ghost, .anvil-role-btn.anvil-role-btn-ghost > button, a.anvil-role-btn.anvil-role-btn-ghost) { background: transparent; border-color: transparent; box-shadow: none;
+  -webkit-backdrop-filter: none; backdrop-filter: none; }
+:is(.ui-btn.danger.solid, .anvil-role-btn.anvil-role-btn-danger.anvil-role-btn-solid > button, a.anvil-role-btn.anvil-role-btn-danger.anvil-role-btn-solid) { box-shadow: none; }
+.rc .anvil-role-btn > button, .anvil-role-au-show > button { box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; background: transparent; }
+.ui-avatar-btn, .anvil-role-avatar > button { box-shadow: 0 0 0 2px var(--g-edge-hi), 0 0 18px var(--g-glow); }
+
+/* chips, pills, toggles */
+.ui-badge, .anvil-role-badge { border: 1px solid var(--g-edge); }
+.ui-badge.good, .anvil-role-badge.anvil-role-badge-good { border-color: color-mix(in srgb, var(--c-good) 45%, transparent); }
+.ui-badge.brand, .anvil-role-badge.anvil-role-badge-brand { border-color: color-mix(in srgb, var(--c-brand) 40%, transparent); }
+:is(.pk, .gp, .as-voice, .as-why-btn, .te-hist-btn, .anvil-role-chip > button) { background: color-mix(in srgb, var(--c-surface) 55%, transparent);
+  border-color: var(--g-edge-hi); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.pk { border-radius: 14px; }
+.gp.on, .as-voice.on, .as-why-btn.on { border-color: var(--c-brand); background: var(--c-brand-soft); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18); }
+.ui-seg { background: color-mix(in srgb, var(--c-surface-2) 70%, transparent); border-color: var(--g-edge); border-radius: 14px; }
+.ui-seg button { border-radius: 10px; }
+.ui-seg button.on { background: var(--c-brand); color: var(--c-brand-ink); box-shadow: 0 0 16px var(--g-glow); }
+.anvil-role-seg > button { border-radius: 10px; }
+.anvil-role-seg.anvil-role-on > button { background: var(--c-brand); color: var(--c-brand-ink); }
+
+/* tabs: a glass rail with a lit underline */
+.ui-tabs { border-bottom: 1px solid var(--g-edge-hi); }
+.ui-tabs .on, .ag-tabs button[aria-pressed="true"] { color: var(--c-ink); border-bottom-color: var(--c-brand); box-shadow: 0 10px 18px -14px var(--g-glow); }
+.ui-tabs .count { background: var(--c-brand-soft); color: var(--c-ink); }
+
+/* inputs: frosted wells */
+.ui input[type=text], .ui input[type=email], .ui input[type=password], .ui input[type=search], .ui input[type=number], .ui input[type=url],
+.ui input[type=tel], .ui input[type=date], .ui input[type=time], .ui input[type=datetime-local], .ui select, .ui textarea {
+  background: color-mix(in srgb, var(--c-surface) 78%, transparent); border-color: var(--g-edge-hi); border-radius: var(--radius-sm); }
+.ui input:not([type=checkbox]):not([type=radio]):focus, .ui select:focus, .ui textarea:focus { box-shadow: 0 0 0 3px var(--c-brand-soft), 0 0 18px var(--g-glow); }
+
+/* chat bubbles */
+.as-msg { background: color-mix(in srgb, var(--c-surface-2) 80%, transparent); border: 1px solid var(--g-edge); }
+.as-msg.me { background: var(--c-brand); border-color: transparent; box-shadow: 0 6px 20px var(--g-glow); }
+.as-live { border-color: var(--g-edge-hi); box-shadow: 0 0 0 1px var(--g-edge), 0 0 40px var(--g-glow); }
+.as-mic { border-color: var(--c-brand); background: color-mix(in srgb, var(--c-surface) 60%, transparent); }
+
+/* progress bars glow */
+.ov-bar i, .tr-bar > span { background: linear-gradient(90deg, var(--c-good), color-mix(in srgb, var(--c-good) 70%, var(--c-brand))); }
+.dm-bar > span { background: linear-gradient(90deg, var(--c-brand), var(--c-accent)); }
+.ds.on .ds-num { box-shadow: 0 0 14px var(--g-glow); }
+
+/* header: a floating glass bar */
+.ui-header { background: transparent; border-bottom: 0; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 12px 16px 0; }
+.ui-header-in { background: var(--g-glass-solid); background: color-mix(in srgb, var(--c-surface) 66%, transparent);
+  -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur);
+  border: 1px solid var(--g-edge); border-radius: 20px; box-shadow: var(--shadow); height: 60px; }
+.ui-brand { font-family: var(--font-display); font-weight: 600; letter-spacing: -.015em; }
+.ui-brand img { border-radius: 10px; box-shadow: 0 0 0 1px var(--g-edge-hi), 0 0 20px var(--g-glow); }
+.ui-nav a { border-radius: 12px; }
+.ui-nav a.on { background: var(--c-brand-soft); color: var(--c-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-brand) 35%, transparent); }
+.ui-menu { background: var(--g-glass-solid); -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur); border-color: var(--g-edge-hi); }
+.ui-menu > a, .ui-menu > button { border-radius: 12px; }
+
+/* footer: a glass shelf */
+.ui-footer { background: color-mix(in srgb, var(--c-surface) 55%, transparent); -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur);
+  border-top: 1px solid var(--g-edge-hi); }
+.ui-footer-org a { color: var(--c-brand); }
+
+/* phone tab bar: a floating glass dock */
+@media (max-width: 720px) {
+  .ui-header { padding: 8px 8px 0; }
+  .ui-header-in { height: 56px; }
+  .ui-shell.signed-in .ui-tabbar { left: 8px; right: 8px; bottom: 8px; border: 1px solid var(--g-edge-hi); border-radius: 20px;
+    background: color-mix(in srgb, var(--c-surface) 72%, transparent); -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur);
+    box-shadow: var(--shadow-lg); padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); }
+  .ui-tabbar a.on { background: var(--c-brand-soft); color: var(--c-ink); }
+  .ui-shell.signed-in:has(.ui-tabbar:not(:empty)) .ui-footer { padding-bottom: 84px; }
+  /* the header bar's blur makes it the menu's frame: place the menu under the bar */
+  .ui-menu { top: calc(100% + 8px); left: 0; right: 0; }
+}
+
+/* dialogs, toasts */
+.anvil-modal-content { background: var(--g-glass-solid); -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur);
+  border: 1px solid var(--g-edge-hi); border-radius: 26px; box-shadow: var(--shadow-lg), 0 0 60px var(--g-glow); }
+.anvil-modal-title { font-weight: 600; letter-spacing: -.02em; }
+.ui-modal-wrap, .modal-backdrop.in { background: rgba(11, 16, 38, .55); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.modal-backdrop.in { opacity: 1; }
+.anvil-notification, [data-notify="container"].anvil-alert, .ui-toast { border-radius: 16px; border: 1px solid var(--g-edge-hi);
+  box-shadow: var(--shadow-lg), 0 0 30px var(--g-glow); }
+
+/* the landing's demo stage outside the landing (Demo page, Talk) keeps the glass too */
+.hd-stage { background: var(--g-glass); -webkit-backdrop-filter: var(--g-blur); backdrop-filter: var(--g-blur); border-color: var(--g-edge); border-radius: 28px; }
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :is(.ui-card, .ui-item, .ac, .st-empty, .tc, .tr, .vr, .ar, .as-chat, .lk-voice, .lp-faq details, .te-col, .rr-col, .as-why, .hd-stage) { background: var(--c-surface); }
+  .ui-header-in, .ui-menu, .anvil-modal-content, .ui-footer { background: var(--c-surface); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ac:hover { transform: none; }
+}

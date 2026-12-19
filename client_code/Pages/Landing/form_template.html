@@ -1,9 +1,212 @@
 <anvil-form layout="Agent_Studio.Layouts.Shell">
   <anvil-block slot="content">
-    <div class="page-landing">
+    <div class="page-landing lpc-root">
+      <style>
+/* Violet glass (UI Design Handbook 14 Glassmorphism, palette A). The app's theme (theme/assets/app.css) carries the glass
+   shell, header, footer, buttons and fonts; this page is pinned to the dark palette in both app themes (the approved
+   round-C look), so the tokens are set to the dark values here. */
+html:has(.lpc-root), body:has(.lpc-root) { background: #0B1026 !important; }
+body:has(.lpc-root) .ui-shell {
+  --c-bg: #0B1026; --c-surface: #172554; --c-surface-2: #1F2F66; --c-ink: #F4F7FF; --c-muted: #BCC5E3; --c-faint: #A3ADD2;
+  --c-line: #34457F; --c-brand: #9B8CFF; --c-brand-ink: #0B1026; --c-brand-soft: #25265C;
+  --c-good: #64D8CB; --c-good-soft: #133D4A; --c-accent: #64D8CB; --c-on-status: #0B1026;
+  --shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 18px 44px rgba(2, 4, 16, .4);
+  --shadow-lg: inset 0 1px 0 rgba(255, 255, 255, .16), 0 24px 60px rgba(2, 4, 16, .55);
+  --g-glass: linear-gradient(140deg, rgba(23, 37, 84, .72), rgba(23, 37, 84, .46)); --g-glass-solid: rgba(23, 37, 84, .94);
+  --g-edge: rgba(244, 247, 255, .2); --g-edge-hi: rgba(244, 247, 255, .34); --g-glow: rgba(155, 140, 255, .45);
+  --g-blur: blur(22px) saturate(150%);
+  --g-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), 0 24px 60px rgba(2, 4, 16, .45);
+  background: #0B1026; color: #F4F7FF; color-scheme: dark;
+}
+body:has(.lpc-root) .ui-shell::before { display: none; }  /* the page draws its own aurora below */
+body:has(.lpc-root) .ui-footer .muted, body:has(.lpc-root) .ui-footer .anvil-role-fine-print { color: #BCC5E3 !important; }
+
+/* ---------- page field ---------- */
+.lpc-root { position: relative; isolation: isolate; color: #F4F7FF; font-family: var(--font-body); overflow-x: clip; }
+.lpc-root::before { content: ""; position: absolute; inset: -80px 0 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(520px 420px at 78% 140px, rgba(155, 140, 255, .42), transparent 70%),
+    radial-gradient(460px 380px at 92% 520px, rgba(100, 216, 203, .26), transparent 70%),
+    radial-gradient(600px 500px at 8% 300px, rgba(23, 37, 84, .9), transparent 70%),
+    radial-gradient(520px 480px at 15% 1500px, rgba(155, 140, 255, .22), transparent 70%),
+    radial-gradient(520px 480px at 90% 2300px, rgba(100, 216, 203, .18), transparent 70%),
+    radial-gradient(640px 520px at 30% 3200px, rgba(155, 140, 255, .2), transparent 70%); }
+.lpc-root h1, .lpc-root h2, .lpc-root h3 { color: #F4F7FF; font-family: var(--font-display); text-wrap: balance; }
+.lpc-root p { color: #BCC5E3; }
+.lpc-root a:focus-visible, .lpc-root summary:focus-visible, .lpc-root button:focus-visible { outline: 3px solid #F4F7FF; outline-offset: 3px; border-radius: 14px; }
+.lpc-root .ic { color: inherit; }
+
+/* glass recipe */
+.lpc-glass { background: var(--g-glass); backdrop-filter: var(--g-blur); -webkit-backdrop-filter: var(--g-blur);
+  border: 1px solid var(--g-edge); border-radius: 24px; box-shadow: var(--g-shadow); }
+.lpc-eyebrow { display: inline-flex; align-items: center; gap: 8px; font: 600 .74rem/1 var(--font-body); letter-spacing: .14em; text-transform: uppercase; color: #64D8CB; margin: 0 0 14px; }
+.lpc-eyebrow::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #64D8CB; box-shadow: 0 0 12px #64D8CB; }
+
+/* buttons */
+.lpc-root .ui-btn { border-radius: 16px; font-family: var(--font-body); font-weight: 600; min-height: 48px;
+  background: rgba(244, 247, 255, .08); color: #F4F7FF !important; border: 1px solid var(--g-edge-hi);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14);
+  transition: transform 180ms ease, box-shadow 180ms ease, background-color 180ms ease; }
+.lpc-root .ui-btn:hover { background: rgba(244, 247, 255, .14); opacity: 1; }
+.lpc-root .ui-btn:active { transform: translateY(1px) scale(.98); }
+.lpc-root .ui-btn.primary { background: #9B8CFF; color: #0B1026 !important; border-color: rgba(244, 247, 255, .55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 0 0 1px rgba(155, 140, 255, .4), 0 10px 34px rgba(155, 140, 255, .45); }
+.lpc-root .ui-btn.primary:hover { background: #ADA1FF; }
+
+/* ---------- hero ---------- */
+.lpc-root .lp-hero { padding: 56px 0 72px; background: none; }
+.lpc-root .lp-hero .ui-wrap { grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); gap: 40px; align-items: center; }
+.lpc-root .lp-hero h1 { font: 600 clamp(2.6rem, 5.6vw, 4.6rem)/1.02 var(--font-display); letter-spacing: -.035em; margin: 0 0 22px; }
+.lpc-root .lp-hero h1 em { font-style: normal; background: linear-gradient(100deg, #9B8CFF 10%, #64D8CB 90%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.lpc-root .lp-lead { font-size: 1.12rem; line-height: 1.6; color: #BCC5E3; max-width: 31em; margin: 0 0 28px; }
+.lpc-root .lp-cta { gap: 12px; }
+.lpc-root .lp-proof { margin-top: 26px; gap: 8px; color: #F4F7FF; font-size: .88rem; font-weight: 500; }
+.lpc-root .lp-proof span { padding: 8px 14px 8px 10px; border-radius: 999px; background: rgba(23, 37, 84, .55); border: 1px solid var(--g-edge);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.lpc-root .lp-proof .ic { color: #64D8CB; width: 16px; height: 16px; }
+.lpc-root .lp-present { margin-top: 20px; }
+.lpc-root .lp-present a { color: #F4F7FF; text-decoration: underline; text-decoration-color: rgba(155, 140, 255, .7); text-underline-offset: 5px; font-weight: 600; }
+.lpc-root .lp-present .ic { color: #9B8CFF; }
+
+/* the stage: glass panels over the live face */
+.lpc-root .lp-art { position: relative; }
+.lpc-root .hd { gap: 16px; }
+.lpc-root .hd-stage { display: block; position: relative; padding: 0 0 4px; background: none; border: 0; box-shadow: none; border-radius: 0; min-height: 0;
+  -webkit-backdrop-filter: none; backdrop-filter: none; }
+.lpc-root .hd-stage::before { content: ""; position: absolute; left: 50%; top: 2%; width: min(470px, 96%); aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%; z-index: 0;
+  background: radial-gradient(circle at 50% 42%, rgba(155, 140, 255, .55), rgba(100, 216, 203, .2) 46%, transparent 70%);
+  filter: blur(6px); animation: lpc-breathe 7s ease-in-out infinite; }
+.lpc-root .hd-stage::after { content: ""; position: absolute; left: 50%; top: 6%; width: min(400px, 84%); aspect-ratio: 1; transform: translateX(-50%); border-radius: 50%; z-index: 0;
+  border: 1px solid rgba(244, 247, 255, .18); box-shadow: inset 0 0 60px rgba(155, 140, 255, .25); }
+@keyframes lpc-breathe { 50% { transform: translateX(-50%) scale(1.06); opacity: .8; } }
+.lpc-root .hd-face { position: relative; z-index: 1; width: min(360px, 74%); margin: 18px auto 0; filter: drop-shadow(0 30px 40px rgba(2, 4, 16, .55)); }
+.lpc-root .hd-face svg > circle:first-child { fill-opacity: .1; }
+.lpc-root .hd-talk { position: static; z-index: 2; min-height: 0; margin-top: -96px; display: grid; gap: 10px; }
+.lpc-root .hd-q { position: absolute; top: 4%; right: 0; z-index: 3; max-width: 44%; justify-self: auto;
+  background: rgba(155, 140, 255, .32); color: #F4F7FF; padding: 14px 16px; border-radius: 20px 20px 6px 20px;
+  border: 1px solid rgba(244, 247, 255, .32); backdrop-filter: var(--g-blur); -webkit-backdrop-filter: var(--g-blur); box-shadow: var(--g-shadow); }
+.lpc-root .hd-q .anvil-label, .lpc-root .anvil-role-hd-q-text { color: #F4F7FF; font-weight: 600; line-height: 1.4; }
+.lpc-root .hd-a { position: relative; z-index: 2; background: var(--g-glass); backdrop-filter: var(--g-blur); -webkit-backdrop-filter: var(--g-blur);
+  border: 1px solid var(--g-edge); border-radius: 24px; box-shadow: var(--g-shadow); padding: 20px 22px; }
+.lpc-root .anvil-role-hd-who { font: 600 .74rem/1 var(--font-body); letter-spacing: .14em; text-transform: uppercase; color: #64D8CB; margin-bottom: 10px; }
+.lpc-root .anvil-role-hd-a-text, .lpc-root .anvil-role-hd-a-text .anvil-label { color: #F4F7FF; font-size: 1.02rem; line-height: 1.6; }
+.lpc-root .hd-stamp { background: rgba(100, 216, 203, .14); color: #64D8CB; border: 1px solid rgba(100, 216, 203, .45); padding: 7px 12px; margin-top: 14px; }
+.lpc-live { position: absolute; top: 6%; left: 0; z-index: 3; display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border-radius: 999px;
+  font: 600 .78rem/1 var(--font-body); color: #F4F7FF; background: rgba(23, 37, 84, .6); border: 1px solid var(--g-edge);
+  backdrop-filter: var(--g-blur); -webkit-backdrop-filter: var(--g-blur); box-shadow: var(--g-shadow); }
+.lpc-live i { width: 8px; height: 8px; border-radius: 50%; background: #64D8CB; box-shadow: 0 0 10px #64D8CB; animation: lpc-pulse 2s ease-in-out infinite; }
+@keyframes lpc-pulse { 50% { opacity: .35; } }
+.lpc-root .hd-bar { padding: 8px 8px 8px 10px; border-radius: 22px; background: rgba(23, 37, 84, .55); border: 1px solid var(--g-edge);
+  backdrop-filter: var(--g-blur); -webkit-backdrop-filter: var(--g-blur); box-shadow: var(--g-shadow); }
+.lpc-root .gp { background: rgba(244, 247, 255, .06); border-color: transparent; color: #F4F7FF; font-family: var(--font-body); font-weight: 600; }
+.lpc-root .gp.on { background: rgba(155, 140, 255, .26); border-color: rgba(244, 247, 255, .4); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2); }
+.lpc-root .hd-talk-link { color: #0B1026 !important; background: #64D8CB; padding: 0 16px; border-radius: 16px; box-shadow: 0 0 24px rgba(100, 216, 203, .35); }
+.lpc-root .lp-art-fallback { position: relative; padding: 40px; border-radius: 28px; }
+
+/* ---------- shared section shell ---------- */
+.lpc-root .lp-section { padding: 64px 0; }
+.lpc-root .lp-head { text-align: left; max-width: 680px; margin: 0 0 28px; }
+.lpc-root .lp-head h2 { font: 600 clamp(1.8rem, 3.6vw, 2.7rem)/1.08 var(--font-display); letter-spacing: -.025em; margin: 0 0 12px; }
+.lpc-root .lp-head p { color: #BCC5E3; font-size: 1.05rem; margin: 0; }
+
+/* steps: one glass strip, like a forecast row */
+.lpc-root .lp-flow { gap: 0; padding: 8px; }
+.lpc-root .lp-flow li { border: 0; border-left: 1px solid var(--g-edge); padding: 22px 22px 24px; }
+.lpc-root .lp-flow li:first-child { border-left: 0; }
+.lpc-root .lp-flow li::before { content: "0" counter(flow); display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: 16px; margin-bottom: 18px;
+  font: 600 1rem/1 var(--font-display); color: #0B1026; background: linear-gradient(140deg, #9B8CFF, #64D8CB);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 0 26px rgba(155, 140, 255, .4); }
+.lpc-root .lp-flow h3 { font: 600 1.14rem/1.25 var(--font-display); margin: 0 0 8px; color: #F4F7FF; }
+.lpc-root .lp-flow p { color: #BCC5E3; font-size: .96rem; }
+
+/* demo guides: glass cards */
+.lpc-root .anvil-role-lp-guides > div { gap: 20px; }
+.lpc-root .gc { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 18px; align-items: center; padding: 22px; border: 1px solid var(--g-edge); border-radius: 24px;
+  background: var(--g-glass); backdrop-filter: var(--g-blur); -webkit-backdrop-filter: var(--g-blur); box-shadow: var(--g-shadow);
+  transition: transform 180ms ease, border-color 180ms ease; }
+@media (hover: hover) and (pointer: fine) { .lpc-root .gc:hover { transform: translateY(-3px); border-color: var(--g-edge-hi); } }
+.lpc-root .gc-face { width: 88px; height: 88px; border-radius: 50%; box-shadow: 0 0 0 1px var(--g-edge-hi), 0 0 30px rgba(155, 140, 255, .4); }
+.lpc-root .gc-face svg > circle:first-child { fill-opacity: .2; }
+.lpc-root .anvil-role-gc-name { font: 600 1.4rem/1.1 var(--font-display); color: #F4F7FF; }
+.lpc-root .anvil-role-gc-tag, .lpc-root .gc .anvil-role-fine-print { color: #BCC5E3; }
+.lpc-root .gc-go { color: #64D8CB; }
+
+/* safeguards: receipt panel + glass list */
+.lpc-feat-grid { display: grid; grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr); gap: 24px; align-items: start; }
+.lpc-receipt { padding: 24px; position: sticky; top: 96px; display: grid; gap: 14px; }
+.lpc-bubble { padding: 16px 18px; border-radius: 18px 18px 18px 6px; background: rgba(244, 247, 255, .07); border: 1px solid var(--g-edge); }
+.lpc-bubble b { display: block; font: 600 .72rem/1 var(--font-body); letter-spacing: .14em; text-transform: uppercase; color: #64D8CB; margin-bottom: 8px; }
+.lpc-bubble span { color: #F4F7FF; line-height: 1.55; font-size: .95rem; }
+.lpc-why { display: grid; gap: 0; border-radius: 18px; overflow: hidden; border: 1px solid var(--g-edge); }
+.lpc-why h3 { margin: 0; padding: 12px 16px; font: 600 .95rem/1.2 var(--font-display); background: rgba(155, 140, 255, .2); border-bottom: 1px solid var(--g-edge); }
+.lpc-why div { display: grid; grid-template-columns: 9.5em minmax(0, 1fr); gap: 10px; padding: 10px 16px; border-top: 1px solid rgba(244, 247, 255, .08); font-size: .88rem; }
+.lpc-why div:first-of-type { border-top: 0; }
+.lpc-why dt, .lpc-why .k { color: #BCC5E3; }
+.lpc-why .v { color: #F4F7FF; font-weight: 600; overflow-wrap: anywhere; }
+.lpc-rule { margin: 0; font: 500 1.02rem/1.45 var(--font-display); color: #F4F7FF !important; }
+.lpc-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.lpc-chips span { padding: 6px 12px; border-radius: 999px; font-size: .8rem; font-weight: 600; color: #F4F7FF; background: rgba(244, 247, 255, .06); border: 1px dashed rgba(244, 247, 255, .3); }
+.lpc-root .lp-feats { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0; padding: 10px; }
+.lpc-root .lp-feature { grid-template-columns: 44px minmax(0, 1fr); gap: 4px 16px; padding: 20px 18px; border-top: 0; border-radius: 18px; transition: background-color 180ms ease; }
+.lpc-root .lp-feature:hover { background: rgba(244, 247, 255, .05); }
+.lpc-root .lp-feature .ic { box-sizing: content-box; width: 20px; height: 20px; padding: 11px; margin: 0; border-radius: 14px; color: #F4F7FF;
+  background: rgba(155, 140, 255, .24); border: 1px solid var(--g-edge); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16); grid-row: span 2; }
+.lpc-root .lp-feature h3 { font: 600 1.04rem/1.3 var(--font-display); margin: 0; color: #F4F7FF; }
+.lpc-root .lp-feature p { color: #BCC5E3; font-size: .93rem; }
+
+/* FAQ: two columns of glass */
+.lpc-root .lp-faq { max-width: none; margin: 0; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+.lpc-root .lp-faq details { background: var(--g-glass); backdrop-filter: var(--g-blur); -webkit-backdrop-filter: var(--g-blur); border: 1px solid var(--g-edge);
+  border-radius: 20px; padding: 4px 20px; box-shadow: var(--g-shadow); }
+.lpc-root .lp-faq details[open] { border-color: rgba(155, 140, 255, .55); }
+.lpc-root .lp-faq summary { color: #F4F7FF; font: 600 1rem/1.35 var(--font-display); padding: 16px 0; min-height: 44px; align-items: center; }
+.lpc-root .lp-faq summary::after { content: "+"; color: #0B1026; background: #9B8CFF; flex: none; width: 26px; height: 26px; border-radius: 9px; display: grid; place-items: center; font-size: 1.1rem; }
+.lpc-root .lp-faq details[open] summary::after { content: "\2212"; background: #64D8CB; }
+.lpc-root .lp-faq details p { color: #BCC5E3; margin: 0 0 18px; line-height: 1.6; }
+
+/* close: a lit glass panel */
+.lpc-root .lp-band { position: relative; overflow: hidden; isolation: isolate; color: #F4F7FF; padding: 52px 48px; border-radius: 28px;
+  background: var(--g-glass); backdrop-filter: var(--g-blur); -webkit-backdrop-filter: var(--g-blur); border: 1px solid var(--g-edge-hi); box-shadow: var(--g-shadow); }
+.lpc-root .lp-band::before { content: ""; position: absolute; z-index: -1; right: -80px; top: -120px; width: 420px; height: 420px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(155, 140, 255, .55), rgba(100, 216, 203, .18) 55%, transparent 72%); }
+.lpc-root .lp-band h2 { font: 600 clamp(2rem, 4vw, 3rem)/1.05 var(--font-display); letter-spacing: -.03em; color: #F4F7FF; margin: 0 0 10px; }
+.lpc-root .lp-band p { color: #BCC5E3; opacity: 1; font-size: 1.05rem; }
+.lpc-root .lp-band .ui-btn { background: #9B8CFF; color: #0B1026 !important; border-color: rgba(244, 247, 255, .55); padding: 0 26px; min-height: 54px; font-size: 1.05rem;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 10px 34px rgba(155, 140, 255, .5); }
+
+@media (max-width: 960px) {
+  .lpc-root .lp-hero .ui-wrap { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .lpc-root .lp-art { max-width: 560px; }
+  .lpc-root .lp-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lpc-root .lp-flow li:nth-child(3) { border-left: 0; }
+  .lpc-root .lp-flow li:nth-child(n+3) { border-top: 1px solid var(--g-edge); }
+  .lpc-feat-grid { grid-template-columns: minmax(0, 1fr); }
+  .lpc-receipt { position: static; }
+}
+@media (max-width: 720px) {
+  .lpc-root .lp-hero { padding: 28px 0 48px; }
+  .lpc-root .hd-face { width: min(240px, 66%); margin-top: 52px; }
+  .lpc-root .hd-talk { margin-top: -48px; }
+  .lpc-root .hd-q { position: relative; top: auto; right: auto; justify-self: end; max-width: 88%; }
+  .lpc-live { top: 0; }
+  .lpc-root .lp-flow, .lpc-root .lp-feats, .lpc-root .lp-faq { grid-template-columns: minmax(0, 1fr); }
+  .lpc-root .lp-flow li { border-left: 0 !important; border-top: 1px solid var(--g-edge); }
+  .lpc-root .lp-flow li:first-child { border-top: 0; }
+  .lpc-root .lp-band { padding: 32px 22px; }
+  .lpc-why div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lpc-root .hd-stage::before, .lpc-live i { animation: none; }
+  .lpc-root .gc, .lpc-root .ui-btn { transition: none; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .lpc-glass, .lpc-root .hd-a, .lpc-root .gc, .lpc-root .lp-faq details, .lpc-root .lp-band { background: #172554; }
+}
+      </style>
       <section class="lp-hero">
         <div class="ui-wrap">
           <div class="lp-copy">
+            <p class="lpc-eyebrow">English and French, one approved voice</p>
             <h1>An expert's knowledge, <em>with a face</em></h1>
             <p class="lp-lead">Agent Studio turns what one expert knows into a talking agent that answers in English and French, and only ever says what that expert approved.</p>
             <div class="lp-cta" anvil:name="guest_cta">
@@ -22,8 +225,9 @@
             <p class="lp-present"><a href="#demo"><i class="ic ic-volume"></i>Presenting? Open the scripted demo</a></p>
           </div>
           <div class="lp-art">
+            <span class="lpc-live" aria-hidden="true"><i></i>Live demo face</span>
             <anvil-component type="Agent_Studio.Components.HeroDemo" name="hero_demo"></anvil-component>
-            <div class="lp-art-fallback" anvil:name="fallback" aria-hidden="true">
+            <div class="lp-art-fallback lpc-glass" anvil:name="fallback" aria-hidden="true">
               <div class="lp-fallback-face" anvil:name="fallback_face"></div>
             </div>
           </div>
@@ -32,8 +236,8 @@
 
       <section class="lp-section" id="how">
         <div class="ui-wrap">
-          <div class="lp-head"><h2>From an expert's notes to a face people trust</h2><p>Four steps, and the expert holds the pen at the one that matters.</p></div>
-          <ol class="lp-flow">
+          <div class="lp-head"><p class="lpc-eyebrow">Four steps</p><h2>From an expert's notes to a face people trust</h2><p>Four steps, and the expert holds the pen at the one that matters.</p></div>
+          <ol class="lp-flow lpc-glass">
             <li><h3>Give it a face</h3><p>Pick a look, a tone and a voice. Start from a template or a blank page.</p></li>
             <li><h3>Feed it sources</h3><p>Paste the expert's notes, guides and FAQs, in English or French.</p></li>
             <li><h3>Draft, then approve</h3><p>Each answer is drafted from those sources and approved by the expert, in both languages.</p></li>
@@ -44,30 +248,44 @@
 
       <section class="lp-section lp-guides-sec">
         <div class="ui-wrap">
-          <div class="lp-head"><h2>Meet the demo guides</h2><p>Three invented guides to Montréal's restaurants, each with an invented expert behind every answer. The restaurants are real; the studio works the same for any subject.</p></div>
+          <div class="lp-head"><p class="lpc-eyebrow">Three demo guides</p><h2>Meet the demo guides</h2><p>Three invented guides to Montréal's restaurants, each with an invented expert behind every answer. The restaurants are real; the studio works the same for any subject.</p></div>
           <anvil-component type="RepeatingPanel" name="guides_panel" prop:item_template="Agent_Studio.Items.GuideCard" prop:role='["lp-guides"]'></anvil-component>
         </div>
       </section>
 
       <section class="lp-section">
         <div class="ui-wrap">
-          <div class="lp-head"><h2>Built so the expert stays in charge</h2></div>
-          <div class="lp-feats">
-            <div class="lp-feature"><i class="ic ic-shield"></i><h3>Approval before anything goes live</h3><p>Drafts, reviews and approvals are separate steps. Editing an approved answer sends it back to draft.</p></div>
-            <div class="lp-feature"><i class="ic ic-globe"></i><h3>English and French, side by side</h3><p>Every question and answer is written in both, and an answer can't be approved with one language missing.</p></div>
-            <div class="lp-feature"><i class="ic ic-refresh"></i><h3>Versions and one-click rollback</h3><p>Each publish is kept. Put an earlier version back live in one click, and nothing is deleted.</p></div>
-            <div class="lp-feature"><i class="ic ic-inbox"></i><h3>Coverage you can see</h3><p>See what share of questions it answers, and the themes it can't yet, grouped and ready to become the next approved topic.</p></div>
-            <div class="lp-feature"><i class="ic ic-info"></i><h3>"Why this answer?"</h3><p>Every reply can show its receipt: the approved topic it came from, who approved it and when, the version and the sources.</p></div>
-            <div class="lp-feature"><i class="ic ic-clock"></i><h3>An audit trail for every answer</h3><p>Drafts, reviews, change requests and publishes are recorded with names and times, and download as a CSV for compliance teams.</p></div>
-            <div class="lp-feature"><i class="ic ic-users"></i><h3>A queue for the expert</h3><p>Invite the expert by email. They see only what's waiting for them, with both languages side by side.</p></div>
-            <div class="lp-feature"><i class="ic ic-x"></i><h3>Polite refusals</h3><p>List the subjects it must not touch. It says so plainly instead of guessing.</p></div>
+          <div class="lp-head"><p class="lpc-eyebrow">Eight safeguards</p><h2>Built so the expert stays in charge</h2></div>
+          <div class="lpc-feat-grid">
+            <aside class="lpc-receipt lpc-glass" aria-label="Example of a reply and its receipt, from the Mireille demo guide">
+              <div class="lpc-bubble"><b>Mireille</b><span>Schwartz's on Saint-Laurent Boulevard is the classic: it has been slicing Montréal smoked meat since 1928. Order it medium-fat with fries and a pickle, and expect a line at lunch. Check opening hours before you go.</span></div>
+              <div class="lpc-why">
+                <h3>Why this answer?</h3>
+                <div><span class="k">Matched topic</span><span class="v">Where do I get the best smoked meat?</span></div>
+                <div><span class="k">Approved by</span><span class="v">Hélène Gagnon</span></div>
+                <div><span class="k">Answering from</span><span class="v">Published version 2</span></div>
+                <div><span class="k">Drafted from</span><span class="v">Hélène's classics notes</span></div>
+              </div>
+              <p class="lpc-rule">It only ever repeats answers an expert approved word for word.</p>
+              <div class="lpc-chips" aria-label="Subjects this guide declines"><span>allergy advice</span><span>booking on your behalf</span></div>
+            </aside>
+            <div class="lp-feats lpc-glass">
+              <div class="lp-feature"><i class="ic ic-shield"></i><h3>Approval before anything goes live</h3><p>Drafts, reviews and approvals are separate steps. Editing an approved answer sends it back to draft.</p></div>
+              <div class="lp-feature"><i class="ic ic-globe"></i><h3>English and French, side by side</h3><p>Every question and answer is written in both, and an answer can't be approved with one language missing.</p></div>
+              <div class="lp-feature"><i class="ic ic-refresh"></i><h3>Versions and one-click rollback</h3><p>Each publish is kept. Put an earlier version back live in one click, and nothing is deleted.</p></div>
+              <div class="lp-feature"><i class="ic ic-inbox"></i><h3>Coverage you can see</h3><p>See what share of questions it answers, and the themes it can't yet, grouped and ready to become the next approved topic.</p></div>
+              <div class="lp-feature"><i class="ic ic-info"></i><h3>"Why this answer?"</h3><p>Every reply can show its receipt: the approved topic it came from, who approved it and when, the version and the sources.</p></div>
+              <div class="lp-feature"><i class="ic ic-clock"></i><h3>An audit trail for every answer</h3><p>Drafts, reviews, change requests and publishes are recorded with names and times, and download as a CSV for compliance teams.</p></div>
+              <div class="lp-feature"><i class="ic ic-users"></i><h3>A queue for the expert</h3><p>Invite the expert by email. They see only what's waiting for them, with both languages side by side.</p></div>
+              <div class="lp-feature"><i class="ic ic-x"></i><h3>Polite refusals</h3><p>List the subjects it must not touch. It says so plainly instead of guessing.</p></div>
+            </div>
           </div>
         </div>
       </section>
 
       <section class="lp-section">
         <div class="ui-wrap">
-          <div class="lp-head"><h2>Questions</h2></div>
+          <div class="lp-head"><p class="lpc-eyebrow">Six answers</p><h2>Questions about Agent Studio</h2></div>
           <div class="lp-faq">
             <details><summary>Can the agent make things up?</summary><p>No. It answers only with topics the expert approved: it matches the question to an approved topic and gives that answer word for word. If nothing fits, it says it doesn't know yet and logs the question for the team.</p></details>
             <details><summary>Does it use an AI model?</summary><p>Not in this version. Drafting picks the sentences from your sources that fit the question, and matching is done with plain rules. An AI model could draft and match better later, behind the same approval step.</p></details>

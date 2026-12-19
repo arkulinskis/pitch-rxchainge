@@ -5,7 +5,7 @@ import anvil.server
 from . import legal, router, session_guard, state
 
 session_guard.start()  # an expired server session reloads quietly instead of "Session expired, refresh now"
-LEGAL_THEME = {"accent": "#B0007A"}  # colours for the Privacy & Terms page (match --c-brand in app.css)
+LEGAL_THEME = {"accent": "#5A45DB"}  # colours for the Privacy & Terms page (match --c-brand in app.css)
 
 legal.setup(LEGAL_THEME)
 state.set_me(anvil.server.call("get_me"))

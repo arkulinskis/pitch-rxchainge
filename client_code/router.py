@@ -13,7 +13,7 @@ from anvil.js import window
 from . import state
 
 PAGES = {
-    "landing": (None, "Welcome"),
+    "landing": (None, "Expert-approved AI agents with a face"),
     "auth": ("guest", "Sign in"),
     "studio": ("user", "Studio"),
     "agent": ("user", "Agent"),

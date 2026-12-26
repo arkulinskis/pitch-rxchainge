@@ -149,10 +149,16 @@
     await ask('Where do I get the best smoked meat?', /Schwartz/, 'try: the preview answers from an approved topic');
     ok(/Matched an approved topic/.test($('.try-side').textContent), 'try: says which topic matched');
 
+    await click('.try-side button', 'Keep this as a test question');
+    await sleep(1500);
+    await click('button[data-tab="tests"]');
+    await until(() => $$('.ck').length === 1 && /Right/.test($('.ck').textContent), 'the kept question passes');
+    ok(true, 'tests: a question from Try it is kept as a test');
+
     // ---- publish
     await click('button[data-tab="publish"]');
     await until(() => $('.pb-next'), 'publish tab');
-    await click('.pb-next button', 'Publish');
+    await click('.pb-next button', 'See what changes, then publish');
     await until(() => $('.pd'), 'publish dialog');
     type($('.pd input'), 'First flow version');
     await click('.pd button', 'Publish now');
@@ -164,6 +170,21 @@
     // ---- the new agent's public page
     await page('#talk/' + slug, () => $('.as-chat') && agentMsgs().length, 'public page of the new agent');
     await ask('smoked meat please', /Schwartz/, 'public: the published agent answers');
+
+    // ---- stop a live answer: the public page goes quiet at once, without a publish
+    await page('#studio', () => $$('.ac').length >= 4, 'studio');
+    $$('.ac').find((a) => /Flow Guide/.test(a.textContent)).click();
+    await until(() => window.UI_READY && $('.ag-head') && /Flow Guide/.test($('.ag-head').textContent), 'own agent');
+    await click('button[data-tab="topics"]');
+    await until(() => $$('.tr').length === 8, 'topics');
+    ok($$('.ps').some((p) => /^Live/.test(norm(p)) && $('.ps-n', p) !== null && /2/.test(norm(p))), 'approval line: two answers at the live station');
+    $$('.tr').find((r) => /smoked meat\?/.test(r.textContent) && /Approved/.test(r.textContent)).click();
+    await until(() => $('.te'), 'topic editor');
+    await click('.te button', 'Stop saying it now');
+    await click('.anvil-modal-content button', 'Stop it now');
+    await until(() => !$('.te'), 'stopped');
+    await page('#talk/' + slug, () => $('.as-chat') && agentMsgs().length, 'public page again');
+    await ask('smoked meat please', /being checked again/, 'public: a stopped answer is no longer said');
 
     // ---- review queue + a demo agent, look only
     await page('#review', () => $('.rv-page'), 'review');

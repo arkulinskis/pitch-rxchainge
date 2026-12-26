@@ -1261,7 +1261,7 @@ anvil-dropzone { display: contents; }
 
 /* test questions */
 .ts-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px 48px; align-items: start; margin-bottom: 22px; }
-.ts-score { display: flex; gap: 32px; } .ts-score > div { display: grid; gap: 2px; } .ts-score span { color: var(--c-muted); font-size: .88rem; }
+.ts-score { display: flex; gap: 32px; } .ts-score > div { display: grid; gap: 2px; } .ts-score > div > span { color: var(--c-muted); font-size: .88rem; }
 .anvil-role-ts-num, .anvil-role-tr-stat-num { font-variant-numeric: tabular-nums; }
 .anvil-role-ts-num { font: 600 1.9rem/1.1 var(--font-display); white-space: nowrap; }
 .anvil-role-ts-num.anvil-role-good, .anvil-role-ck-v.anvil-role-good { color: var(--c-good); } .anvil-role-ts-num.anvil-role-bad, .anvil-role-ck-v.anvil-role-bad { color: var(--c-bad); }
@@ -1298,7 +1298,7 @@ anvil-dropzone { display: contents; }
 .ar { background: none; border: 0; border-top: 1px solid var(--rule); border-radius: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 
 @media (max-width: 760px) {
-  .pl-stage { min-height: 300px; border-radius: 18px; }
+  .pl-stage { min-height: 236px; border-radius: 18px; }
   .anvil-role-pl-stations > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .pl-follow { align-items: stretch; flex-direction: column; }
   .dff, .chg, .pb-now, .pb-widget, .pb-compare, .ts-head, .ts-add { grid-template-columns: minmax(0, 1fr); }

@@ -61,6 +61,11 @@ def bad(r, msg=""):
     return r
 
 
+def review(tid, decision, note="", months=None):
+    """review_topic the way the page does it: with the fingerprint of the words on screen."""
+    return call("review_topic", tid, decision, note, M["Guard"].fingerprint(tid, T.topics.get_by_id(tid)), months)
+
+
 def person(email, name=None, **kw):
     return T.users.add_row(email=email, enabled=True, signed_up=now, display_name=name, **kw)
 
@@ -206,16 +211,16 @@ dr = ok(call("draft_answer", new_id, "Where should I try poutine?", "en"))
 assert dr["found"] and "Banquise" in dr["text"]
 bad(call("draft_answer", blank_id, "Where should I try poutine?", "en"), "no sources yet")
 ok(call("submit_topic", tid))
-bad(call("review_topic", tid, "approve"), "the owner can't approve once an expert is invited")
+bad(review(tid, "approve"), "the owner can't approve once an expert is invited")
 as_user(bob)
 assert call("list_studio")["review"][0]["id"] == new_id, "the invited expert sees the agent"
 q = call("review_queue")["items"]
 assert len(q) == 1 and q[0]["id"] == tid
 assert call("get_agent", new_id)["role"] == "expert"
-bad(call("review_topic", tid, "changes", ""), "changes need a note")
-ok(call("review_topic", tid, "changes", "Mention the cheese curds"))
+bad(review(tid, "changes", ""), "changes need a note")
+ok(review(tid, "changes", "Mention the cheese curds"))
 assert T.topics.get_by_id(tid)["status"] == "changes"
-ok(call("review_topic", tid, "approve"))
+ok(review(tid, "approve"))
 assert T.topics.get_by_id(tid)["approved_by"] == "Bob Stone"
 assert denied("publish", new_id), "experts approve, owners publish"
 assert denied("delete_agent", new_id)
@@ -224,7 +229,7 @@ ok(call("save_topic", new_id, tid, {"question_en": "Where should I try poutine?"
                                     "answer_en": "Changed answer about La Banquise poutine.", "answer_fr": "Réponse changée, La Banquise."}))
 assert T.topics.get_by_id(tid)["status"] == "draft", "editing an approved answer sends it back to draft"
 as_user(bob)
-ok(call("submit_topic", tid)); ok(call("review_topic", tid, "approve"))
+ok(call("submit_topic", tid)); ok(review(tid, "approve"))
 as_user(ana)
 new_t = ok(call("save_topic", new_id, None, {"question_en": "Best maple taffy?", "answer_en": "Sugar shacks in spring."}))["topic"]
 assert new_t["status"] == "draft" and new_t["missing_fr"]
@@ -577,6 +582,215 @@ for name in [n for n in anvil.server.CALLABLES if n.startswith("face_pc_") and n
 as_user(ana)
 assert "offline" in bad(call("live_connect", new_id, "preview", SDP, "en"))["error"] and not L.pc_online()
 
+# ---------------------------------------------------------------------------------- New Dawn: approvals that end, two approvers,
+# test questions, comparing versions, the website widget. The rule behind all of it: words nobody stands behind are never public.
+G = M["Guard"]
+own, exp, sec = person("own@example.com", "Olive Owner"), person("exp@example.com", "Elsa Expert"), person("sec@example.com", "Sam Second")
+as_user(own)
+ag = ok(call("create_agent", "", "Harbour Guide"))["id"]
+AG = T.agents.get_by_id(ag)
+ok(call("update_agent", ag, {"greeting_en": "Hello from the harbour", "refuse": ["legal advice"]}))
+bad(call("set_second", ag, "Sam Second", "sec@example.com"), "no expert yet")
+ok(call("set_expert", ag, "Elsa Expert", "exp@example.com"))
+bad(call("set_expert", ag, "Olive", "own@example.com"), "the owner isn't their own expert")
+bad(call("set_second", ag, "Elsa", "exp@example.com"), "one person can't be both approvers")
+F1 = {"question_en": "When does the ferry leave?", "question_fr": "Quand part le traversier?", "answer_en": "Every hour from the old pier.",
+      "answer_fr": "Toutes les heures depuis le vieux quai."}
+F2 = {"question_en": "Where can I park a bicycle?", "question_fr": "Où garer un vélo?", "answer_en": "Racks stand beside the market hall.",
+      "answer_fr": "Des supports se trouvent près de la halle."}
+t1 = ok(call("save_topic", ag, None, F1))["topic"]
+t2 = ok(call("save_topic", ag, None, F2))["topic"]
+bad(call("save_topic", ag, t1["id"], dict(F1, answer_en="Overwrite", base="somebody-else-saved")), "two editors")
+as_user(exp)
+# the words changed while the expert was reading: nothing is approved
+r = bad(call("review_topic", t1["id"], "approve", "", "old-words"))
+assert r["stale"] and T.topics.get_by_id(t1["id"])["status"] == "draft"
+bad(call("review_topic", t1["id"], "approve"), "approving without saying which words")
+ok(review(t1["id"], "approve", "", 3)); ok(review(t2["id"], "approve"))
+row = T.topics.get_by_id(t1["id"])
+assert 85 < (row["review_by"] - now).days < 95 and T.topics.get_by_id(t2["id"])["review_by"] is None
+as_user(own)
+ok(call("publish", ag, "v1"))
+slug = AG["slug"]
+
+
+def says(question, who=None):
+    as_user(who)
+    r = ok(call("talk_ask", slug, question, "en"))["reply"]
+    as_user(own)
+    return r
+
+
+assert says("When does the ferry leave?")["kind"] == "answer"
+# a new draft of a live topic: the public keeps the approved words, in full
+ok(call("save_topic", ag, t1["id"], dict(F1, answer_en="SECRETDRAFT ferry words")))
+pub = json.dumps([call("get_public_agent", slug), says("When does the ferry leave?"), call("get_landing")])
+assert "SECRETDRAFT" not in pub and "old pier" in pub
+assert call("get_agent", ag)["topics"][0]["live"] == "older"
+as_user(exp)
+ok(review(t1["id"], "changes", "Not true any more"))
+assert says("When does the ferry leave?")["kind"] == "answer", "rejecting a new draft leaves the approved words alone"
+as_user(exp)
+ok(call("stop_answer", t1["id"]))
+r = says("When does the ferry leave?")
+assert r["kind"] == "held" and "old pier" not in json.dumps(r), "stopped at once, without publishing"
+bad(call("stop_answer", t2["id"][:-1] + "9")) if False else None
+ok(call("save_topic", ag, t1["id"], F1))
+assert says("When does the ferry leave?")["kind"] == "held", "typing the old words back doesn't bring them back"
+as_user(exp); ok(review(t1["id"], "approve")); as_user(own)
+assert says("When does the ferry leave?")["kind"] == "answer", "approved again: the live version may say it again"
+# asking for changes on approved, live words
+ok(call("publish", ag, "v2"))
+as_user(exp); assert ok(review(t1["id"], "changes", "The timetable changed"))["stopped"] is True; as_user(own)
+assert says("When does the ferry leave?")["kind"] == "held"
+r = ok(call("rollback", ag, 1))
+assert r["silent"] == 1 and says("When does the ferry leave?")["kind"] == "held", "a rollback can't bring back rejected words"
+assert "ferry" not in json.dumps(ok(call("get_public_agent", slug))), "not even as a suggested question"
+r = ok(call("publish", ag, "v3"))
+assert len(T.versions.get(agent=AG, number=3)["snapshot"]["topics"]) == 1 and "held" not in T.versions.get(agent=AG, number=3)["snapshot"]
+# expiry
+as_user(exp); ok(review(t2["id"], "approve", "", 1)); as_user(own)
+assert says("Where can I park a bicycle?")["kind"] == "answer"
+for r in T.signoffs.search(agent=AG, topic_id=t2["id"]):
+    r["review_by"] = now - dt.timedelta(minutes=1) if r["review_by"] else None
+T.topics.get_by_id(t2["id"])["review_by"] = now - dt.timedelta(minutes=1)
+assert says("Where can I park a bicycle?")["kind"] == "held"
+assert ok(call("talk_ask", ag, "Where can I park a bicycle?", "en", "preview"))["reply"]["kind"] == "held", "the preview follows the same rule"
+bad(call("publish", ag, "outdated"), "nothing left that may be said")
+as_user(exp)
+q_ = call("review_queue")["items"]
+assert [x["why"] for x in q_ if x["agent_id"] == ag] == ["expired"]
+ok(review(t2["id"], "approve", "", 6)); as_user(own)
+assert says("Where can I park a bicycle?")["kind"] == "answer", "checked again: heard again, no publish needed"
+# two approvers
+ok(call("set_second", ag, "Sam Second", "SEC@example.com", "Legal"))
+as_user(sec)
+assert call("get_agent", ag)["role"] == "second" and call("get_agent", ag)["agent"]["expert_email"] == ""
+assert denied("save_topic", ag, t1["id"], F1) and denied("publish", ag) and denied("delete_topic", t1["id"])
+bad(review(t1["id"], "approve"), "the expert goes first")
+as_user(own); F1b = dict(F1, answer_en="Every half hour from the new pier.")
+ok(call("save_topic", ag, t1["id"], F1b))
+as_user(exp); r = ok(review(t1["id"], "approve", "", 12)); assert r["waiting"] == "Sam Second" and r["topic"]["status"] == "second_review"
+bad(review(t1["id"], "approve"), "the expert can't give both")
+as_user(own)
+assert "new pier" not in json.dumps(says("When does the ferry leave?")), "one approval of two is not enough"
+assert ok(call("talk_ask", ag, "When does the ferry leave?", "en", "preview"))["reply"]["kind"] != "answer"
+as_user(sec)
+q_ = call("review_queue")["items"]; assert len(q_) == 1 and q_[0]["why"] == "second"
+ok(review(t1["id"], "approve"))
+row = T.topics.get_by_id(t1["id"])
+assert row["status"] == "approved" and row["approved_by"] == "Elsa Expert, Sam Second" and (row["review_by"] - now).days > 350
+# an edit between the two approvals asks for both again
+as_user(own); ok(call("save_topic", ag, t1["id"], F1)); as_user(exp); ok(review(t1["id"], "approve")); as_user(own)
+ok(call("save_topic", ag, t1["id"], F1b)); assert T.topics.get_by_id(t1["id"])["status"] == "draft"
+as_user(sec); bad(review(t1["id"], "approve"))
+as_user(exp); ok(review(t1["id"], "approve")); as_user(sec); ok(review(t1["id"], "approve"))
+# test questions
+as_user(own)
+c0 = call("get_checks", ag)
+assert c0["items"] == [] and c0["asked"] >= 1
+n = ok(call("fill_checks", ag))["added"]; assert n >= 4
+ok(call("add_check", ag, "What is the weather like tomorrow?", "en", "unknown"))
+bad(call("add_check", ag, "what is the weather like tomorrow", "en", "unknown"), "once is enough")
+bad(call("add_check", ag, "Anything?", "en", "answer", new_id), "a topic of this agent")
+c0 = call("get_checks", ag); assert c0["on_next"]["broken"] == [], c0["on_next"]
+asks_before = len(T.asks.search())
+cmp_ = ok(call("compare_versions", ag, AG["live_version"], 0))
+assert [c["kind"] for c in cmp_["changes"]].count("added") == 1 and len(T.asks.search()) == asks_before, "looking isn't asking"
+ok(call("publish", ag, "v4", cmp_["mark"]))
+# a new topic that steals the bicycle question
+F3 = {"question_en": "Where can I park a bicycle or a car or rent a bicycle?", "question_fr": "Où garer un vélo ou une auto?",
+      "answer_en": "Bicycle rental is closed.", "answer_fr": "La location est fermée.", "keywords": "park bicycle garer velo"}
+ok(call("save_topic", ag, t2["id"], dict(F2, question_en="Is there a rack for two wheels?", question_fr="Y a-t-il des supports?", keywords="rack", answer_en="Yes, beside the hall.", answer_fr="Oui, à côté.")))
+t3 = ok(call("save_topic", ag, None, F3))["topic"]
+for t_ in (t2["id"], t3["id"]):
+    as_user(exp); ok(review(t_, "approve")); as_user(sec); ok(review(t_, "approve"))
+as_user(own)
+cmp_ = ok(call("compare_versions", ag, 4, 0))
+assert cmp_["tests"]["broken"] and any(p["k"] == "gone" for c in cmp_["changes"] if c["kind"] == "changed" for f_ in c["fields"] for p in f_["parts"])
+r = bad(call("publish", ag, "v5", cmp_["mark"])); assert r["tests"]["broken"] and AG["live_version"] == 4, "a broken test stops the publish"
+assert bad(call("publish", ag, "v5", "something-else"))["stale"]
+ok(call("publish", ag, "v5", cmp_["mark"], True))
+assert "Published anyway" in [e for e in call("get_trust", ag)["events"] if e["action"] == "published"][0]["detail"]
+assert ok(call("get_report", ag, 5))["html"].count("<section>") == 3
+as_user(person("mallory@example.com", "Mallory"))
+for fn, args in [("get_checks", (ag,)), ("compare_versions", (ag, 1, 2)), ("fill_checks", (ag,)), ("stop_answer", (t1["id"],)), ("get_report", (ag, 5)),
+                 ("save_widget", (ag, {"on": True})), ("set_second", (ag, "M", "m@example.com")), ("ask_path", (ag, "ferry?")), ("delete_check", (T.checks.search(agent=AG)[0].get_id(),))]:
+    assert denied(fn, *args), fn
+# demo guests can look at tests and the path, not change them
+demo_id = T.agents.get(slug="demo-classics").get_id()
+assert call("get_checks", demo_id)["on_live"]["passed"] == call("get_checks", demo_id)["on_live"]["total"] > 5, call("get_checks", demo_id)["on_live"]
+assert ok(call("ask_path", demo_id, "best smoked meat?", "en"))["kind"] == "answer" and denied("fill_checks", demo_id)
+
+# the widget: only listed websites, only what may be said
+as_user(own)
+req = anvil.server.request
+EP = anvil.server.ENDPOINTS
+
+
+def web(path, origin, body=None, **kw):
+    as_user(None)
+    req.headers = {"origin": origin} if origin else {}
+    req.body = json.dumps(body).encode() if body is not None else None
+    r = EP[path](**kw)
+    as_user(own)
+    return r.status, json.loads(r.body) if "json" in r.headers["content-type"] else r.body, r.headers
+
+
+assert web("/widget/agent", "https://shop.example.org", slug=slug)[0] == 403, "off until the owner switches it on"
+bad(call("save_widget", ag, {"on": True, "sites": []})); bad(call("save_widget", ag, {"on": True, "sites": ["not a site"]}))
+assert ok(call("save_widget", ag, {"on": True, "sites": ["https://www.Example.org/shop"], "side": "left"}))["widget"]["sites"] == ["example.org"]
+st_, d_, h_ = web("/widget/agent", "https://shop.example.org", slug=slug)
+assert st_ == 200 and h_["access-control-allow-origin"] == "https://shop.example.org" and d_["side"] == "left" and "exp@" not in json.dumps(d_)
+for o_ in ("https://evil.com", "https://example.org.evil.com", "https://notexample.org", "", "null"):
+    assert web("/widget/agent", o_, slug=slug)[0] == 403 and web("/widget/ask", o_, {"slug": slug, "question": "ferry?"})[0] == 403, o_
+st_, d_, h_ = web("/widget/ask", "https://example.org", {"slug": slug, "question": "When does the ferry leave?", "lang": "en"})
+assert d_["kind"] == "answer" and "new pier" in d_["text"] and T.asks.search(agent=AG, mode="widget")
+ok(call("save_topic", ag, t1["id"], dict(F1b, answer_en="SECRETDRAFT two")))
+assert "SECRETDRAFT" not in json.dumps(web("/widget/ask", "https://example.org", {"slug": slug, "question": "When does the ferry leave?"})[1])
+as_user(exp); ok(call("stop_answer", t1["id"]))
+assert web("/widget/ask", "https://example.org", {"slug": slug, "question": "When does the ferry leave?"})[1]["kind"] == "held"
+assert web("/widget/ask", "https://example.org", ["x"])[0] == 400 and web("/widget/ask", "https://example.org", {"slug": slug, "question": ""})[1]["ok"] is False
+assert web("/widget/agent", "https://app-test.anvil.app", slug="demo-classics")[0] == 200 and web("/widget/agent", "https://evil.com", slug="demo-classics")[0] == 403
+assert "<script src=" in web("/widget/preview", "", slug="demo-classics")[1] and web("/widget/preview", "", slug="nope")[0] == 404
+ok(call("unpublish", ag)); assert web("/widget/ask", "https://example.org", {"slug": slug, "question": "ferry?"})[0] == 404
+# payments on: one agent free, the paid parts say so, a free account's widget goes quiet
+real = M["Lifetime"].gate_on
+M["Lifetime"].gate_on = lambda s=None: True
+try:
+    fresh = person("fresh@example.com", "Fresh"); as_user(fresh)
+    ok(call("create_agent", "classics", "Only One")); r = bad(call("create_agent", "classics", "Two")); assert r["lifetime"]
+    mine_ = call("list_studio")["mine"][0]["id"]
+    assert bad(call("save_widget", mine_, {"on": True, "sites": ["example.org"]}))["lifetime"] and bad(call("get_report", mine_, 1))["lifetime"]
+    ok(call("set_expert", mine_, "Elsa", "exp@example.com")); assert bad(call("set_second", mine_, "Sam", "sec@example.com"))["lifetime"]
+finally:
+    M["Lifetime"].gate_on = real
+# the database update isn't accepted yet: everything from before works, the new parts say so, and nothing unsafe is spoken
+hidden = {n: getattr(T, n) for n in ("signoffs", "checks")}
+extra = {T.agents: ["second_name", "second_email", "second_title", "review_months", "widget"], T.topics: ["review_by", "first_by", "first_at", "first_fp", "months"]}
+for n in hidden:
+    delattr(T, n)
+for tb_, cols_ in extra.items():
+    tb_.cols = [c for c in tb_.cols if c not in cols_]
+as_user(own)
+old = ok(call("create_agent", "", "Before Update"))["id"]
+OLD = T.agents.get_by_id(old)
+ok(call("update_agent", old, {"greeting_en": "Hi"}))
+ot = ok(call("save_topic", old, None, F1))["topic"]
+bad(review(ot["id"], "approve", "", 3), "no end dates yet")
+ok(review(ot["id"], "approve")); ok(call("publish", old, "v1"))
+assert call("get_agent", old)["ledger"] is False and call("review_queue") and call("get_trust", old) and call("list_studio")["mine"]
+assert ok(call("talk_ask", OLD["slug"], "When does the ferry leave?", "en"))["reply"]["kind"] == "answer"
+bad(review(ot["id"], "changes", "Wrong now"), "can't be stopped without the ledger: it says so instead of pretending")
+bad(call("add_check", old, "Hello there?", "en", "unknown")); bad(call("save_widget", old, {"on": True, "sites": ["example.org"]}))
+ok(call("set_expert", old, "Elsa", "exp@example.com")); bad(call("set_second", old, "Sam", "sec@example.com"))
+assert call("get_checks", old)["ready"] is False and ok(call("compare_versions", old, 1, 0))["changes"] is not None
+ok(call("save_topic", old, ot["id"], dict(F1, answer_en="Changed"))); ok(call("delete_agent", old))
+for n, tb_ in hidden.items():
+    setattr(T, n, tb_)
+for tb_, cols_ in extra.items():
+    tb_.cols += cols_
+
 # ---------------------------------------------------------------------------------- Privacy & Terms
 if "legal_server" in M:
     as_user(ana)
@@ -596,7 +810,7 @@ PUBLIC = {"log_client_error", "get_demo_script", "get_me", "session_ping", "subm
           "get_landing", "get_public_agent", "talk_ask", "talk_more",
           # the live face: anyone may start it; each call checks the agent and the browser's own live session.
           # face_pc_hello / face_pc_bye let in only Uplink code holding the server key (tested above).
-          "live_begin", "live_connect", "live_greet", "live_hear", "live_stop", "live_end", "face_pc_hello", "face_pc_bye"}
+          "live_begin", "live_connect", "live_greet", "live_hear", "live_stop", "live_end", "face_pc_hello", "face_pc_bye", "lifetime_status", "lifetime_confirm",}
 for name, (f, need) in sorted(anvil.server.CALLABLES.items()):
     if name in PUBLIC:
         continue

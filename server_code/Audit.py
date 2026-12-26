@@ -17,7 +17,8 @@ from anvil.tables import app_tables
 import anvil.tables as tables
 
 from . import common as C
-from . import Agents, Engine
+from . import Agents, Engine, Guard
+from .LiveFace import col
 
 ACTIONS = {
     "agent_created": "Agent created", "created": "Topic created", "edited": "Topic edited", "reopened": "Approved topic edited: back to draft",
@@ -25,10 +26,12 @@ ACTIONS = {
     "published": "Version published", "rollback": "Older version made live", "unpublished": "Taken offline",
     "expert": "Expert changed", "source_added": "Source added", "source_removed": "Source removed",
     "escalated": "Passed to the expert by the agent",
+    "first_approved": "First approval", "renewed": "Checked again: still true", "withdrawn": "Stopped on the public page",
+    "widget": "Website widget changed",
 }
-KINDS = {"review": ("submitted", "approved", "changes", "reopened", "escalated"),
+KINDS = {"review": ("submitted", "approved", "changes", "reopened", "escalated", "first_approved", "renewed", "withdrawn"),
          "content": ("agent_created", "created", "edited", "deleted", "source_added", "source_removed"),
-         "publish": ("published", "rollback", "unpublished", "expert")}
+         "publish": ("published", "rollback", "unpublished", "expert", "widget")}
 
 
 def _table():
@@ -116,7 +119,7 @@ def _clusters(asks):
 
 
 def coverage(a):
-    live = list(app_tables.asks.search(agent=a, mode="live"))
+    live = list(app_tables.asks.search(agent=a, mode="live")) + list(app_tables.asks.search(agent=a, mode="widget"))
     asked = len(live)
     unanswered = [q for q in live if not q["answered"]]
     rate = round(100 * (asked - len(unanswered)) / asked) if asked else 0
@@ -140,7 +143,8 @@ def coverage(a):
             "topics": len(topics), "approved": len(approved),
             "missing_fr": len([t for t in topics if not (t["question_fr"] and t["answer_fr"])]),
             "unpublished": len([t for t in approved if t.get_id() not in live_ids]),
-            "waiting": len([t for t in topics if t["status"] == "in_review"])}
+            "waiting": len([t for t in topics if t["status"] in ("in_review", "second_review")]),
+            "due": len([t for t in approved if Guard.due(col(t, "review_by", None))])}
 
 
 @anvil.server.callable(require_user=True)
@@ -157,7 +161,7 @@ def topic_history(topic_id):
     t = C.row_by_id(app_tables.topics, topic_id)
     if t is None:
         return {"events": []}
-    if Agents.role_of(t["agent"], me) not in ("owner", "expert", "viewer", "admin"):
+    if Agents.role_of(t["agent"], me) not in ("owner", "expert", "second", "viewer", "admin"):
         raise anvil.server.PermissionDenied("You don't have access to that topic.")
     tb = _table()
     if tb is None:

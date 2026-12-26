@@ -3,6 +3,7 @@
 Who may do what (role_of):
   owner   the producer who made it: everything
   expert  the person invited by email (agents.expert_email): edit, draft and approve topics; can't publish or delete
+  second  the second approver (agents.second_email): reads everything, approves after the expert; can't edit or publish
   viewer  anyone signed in, on a demo agent: look around, make a copy
   admin   like owner for looking (admins can open anything); editing still needs owner or expert
 """
@@ -15,7 +16,7 @@ from anvil.tables import app_tables
 import anvil.tables as tables
 
 from . import common as C
-from . import DemoContent, DemoData, Engine, LiveFace
+from . import DemoContent, DemoData, Engine, Guard, Lifetime, LiveFace
 
 TONES = ["warm", "witty", "precise", "calm"]
 KINDS = ["guide", "notes", "faq", "leaflet", "review"]
@@ -28,6 +29,8 @@ def role_of(agent, me):
         return "owner"
     if agent["expert_email"] and (me["email"] or "").lower() == agent["expert_email"].lower():
         return "expert"
+    if second_of(agent) and (me["email"] or "").lower() == second_of(agent)["email"]:
+        return "second"
     if C.is_admin(me):
         return "admin"
     if agent["is_demo"]:
@@ -35,11 +38,25 @@ def role_of(agent, me):
     return None
 
 
+def second_of(agent):
+    """The second approver: {"name", "email", "title"}, or None. Counts only while there is an expert."""
+    email = (LiveFace.col(agent, "second_email") or "").lower()
+    if not email or not agent["expert_email"]:
+        return None
+    return {"name": LiveFace.col(agent, "second_name"), "email": email, "title": LiveFace.col(agent, "second_title")}
+
+
+def review_months(agent):
+    """How long a new approval usually lasts here (0 = no end date)."""
+    m = LiveFace.col(agent, "review_months", 0)
+    return int(m) if isinstance(m, (int, float)) else 0
+
+
 def can_edit(role):
     return role in ("owner", "expert")
 
 
-def load_agent(agent_id, need=("owner", "expert", "viewer", "admin")):
+def load_agent(agent_id, need=("owner", "expert", "second", "viewer", "admin")):
     """(agent, me, role) or raises PermissionDenied: the check every agent callable starts with."""
     me = C.require_user()
     agent = C.row_by_id(app_tables.agents, agent_id)
@@ -59,9 +76,11 @@ def new_slug(name):
 
 def counts(agent):
     tops = app_tables.topics.search(agent=agent)
-    st = {"draft": 0, "in_review": 0, "approved": 0, "changes": 0}
+    st = {"draft": 0, "in_review": 0, "second_review": 0, "approved": 0, "changes": 0, "due": 0}
     for t in tops:
         st[t["status"] or "draft"] = st.get(t["status"] or "draft", 0) + 1
+        if t["status"] == "approved" and Guard.due(LiveFace.col(t, "review_by", None)):
+            st["due"] += 1
     st["total"] = len(tops)
     st["sources"] = len(app_tables.sources.search(agent=agent))
     st["gaps"] = len(app_tables.asks.search(agent=agent, answered=False, resolved=False))
@@ -85,7 +104,9 @@ def agent_full(a, role):
             "greeting_fr": a["greeting_fr"] or "", "face": a["face"] or {}, "status": a["status"] or "draft",
             "live_version": a["live_version"] or 0, "owner": C.name_of(a["owner"]), "demo": bool(a["is_demo"]),
             "updated": C.iso(a["updated"]), "gaps": LiveFace.col(a, "gaps") if LiveFace.col(a, "gaps") in LiveFace.GAP_MODES else "approved",
-            "tools": list(LiveFace.col(a, "tools", []) or [])}
+            "tools": list(LiveFace.col(a, "tools", []) or []), "review_months": review_months(a),
+            "second_name": LiveFace.col(a, "second_name"), "second_title": LiveFace.col(a, "second_title"),
+            "second_email": LiveFace.col(a, "second_email") if role == "owner" else "", "has_second": bool(second_of(a))}
 
 
 def _tools_catalog():
@@ -115,11 +136,21 @@ def list_studio():
     for a in app_tables.agents.search(tables.order_by("updated", ascending=False)):
         if a["owner"] == me:
             mine.append(agent_card(a, me))
-        elif a["expert_email"] and a["expert_email"].lower() == email:
+        elif email and ((a["expert_email"] or "").lower() == email or (second_of(a) or {}).get("email") == email):
             review.append(agent_card(a, me))
         elif a["is_demo"]:
             demo.append(agent_card(a, me))
     return {"mine": mine, "review": review, "demo": demo, "templates": DemoContent.template_list()}
+
+
+def _full(me):
+    """Why this person can't have one more agent, or None. The first complete agent is free."""
+    n = len(app_tables.agents.search(owner=me))
+    if n >= 1 and not Lifetime.unlocked(me, was_free=True):
+        return dict(C.fail("One agent is free, complete with its public page. More agents come with lifetime access."), lifetime=True)
+    if n >= 25:
+        return C.fail("You already have 25 agents. Delete one you no longer need first.")
+    return None
 
 
 @anvil.server.callable(require_user=True)
@@ -127,8 +158,9 @@ def create_agent(template_key="", name=""):
     me = C.require_user()
     if C.rate_limited("create_agent", 12, 3600):
         return C.fail("That's a lot of new agents in an hour. Take a break and try again later.")
-    if len(app_tables.agents.search(owner=me)) >= 25:
-        return C.fail("You already have 25 agents. Delete one you no longer need first.")
+    stop = _full(me)
+    if stop:
+        return stop
     t = DemoContent.template(template_key) if template_key else None
     name = C.text(name, 40) or (t["name"] if t else "")
     if len(name) < 2:
@@ -151,6 +183,9 @@ def copy_agent(agent_id):
     src, me, role = load_agent(agent_id)
     if C.rate_limited("create_agent", 12, 3600):
         return C.fail("That's a lot of new agents in an hour. Take a break and try again later.")
+    stop = _full(me)
+    if stop:
+        return stop
     a = app_tables.agents.add_row(owner=me, slug=new_slug(src["name"]), name=(src["name"] or "Agent") + " (my copy)",
                                   tagline_en=src["tagline_en"], tagline_fr=src["tagline_fr"], domain=src["domain"],
                                   tone=src["tone"], scope_en=src["scope_en"], scope_fr=src["scope_fr"],
@@ -175,12 +210,13 @@ def copy_agent(agent_id):
 def get_agent(agent_id):
     """Everything the editor needs in one call."""
     a, me, role = load_agent(agent_id)
-    from . import Topics, Versions
+    from . import Topics, Versions, Widget
     n = counts(a)
     sources = [{"id": s.get_id(), "title": s["title"], "kind": s["kind"] or "notes", "lang": s["lang"] or "en",
                 "words": s["words"] or 0, "preview": (s["body"] or "")[:180], "created": C.iso(s["created"])}
                for s in app_tables.sources.search(tables.order_by("created", ascending=False), agent=a)]
     topics = [Topics.topic_dict(t) for t in app_tables.topics.search(tables.order_by("position"), agent=a)]
+    live = _mark_live(a, topics)
     versions = Versions.version_list(a)
     gaps: list = []
     seen: dict = {}
@@ -194,11 +230,25 @@ def get_agent(agent_id):
                      "mode": q["mode"] or "live", "count": 1, "reply": LiveFace.col(q, "reply")}
         gaps.append(seen[key])
     gaps = gaps[:40]
-    asked = len(app_tables.asks.search(agent=a, mode="live"))
+    asked = len(app_tables.asks.search(agent=a, mode="live")) + len(app_tables.asks.search(agent=a, mode="widget"))
     return {"agent": agent_full(a, role), "role": role, "can_edit": can_edit(role), "is_owner": role == "owner",
             "counts": n, "checklist": checklist(a, n), "sources": sources, "topics": topics, "versions": versions,
             "gaps": gaps, "asked": asked, "tones": TONES, "kinds": KINDS, "live": LiveFace.studio_view(),
-            "tools": _tools_catalog()}
+            "tools": _tools_catalog(), "silent": live, "ledger": Guard.ready(), "widget": Widget.settings_view(a, role)}
+
+
+def _mark_live(a, topics):
+    """Each topic gets live = "same" (these words are what visitors hear), "older" (they hear earlier words),
+    "silent" (these words are in the live version, but withdrawn or past their date) or "" (not in it). Returns how
+    many answers of the live version are silent."""
+    from . import Compare
+    snap = Guard.speakable(a, Compare.stored(a, a["live_version"])) if a["live_version"] else {"topics": [], "held": []}
+    say = {x.get("id"): Guard.snap_fp(x) for x in snap["topics"]}
+    quiet = {x.get("id"): x["reason"] for x in snap["held"]}
+    for t in topics:
+        t["live"] = "silent" if t["id"] in quiet else "" if t["id"] not in say else "same" if say[t["id"]] == t["fp"] else "older"
+        t["silent"] = quiet.get(t["id"], "")
+    return len(quiet)
 
 
 FIELDS = {"name": 40, "tagline_en": 120, "tagline_fr": 140, "domain": 60, "tone": 12, "scope_en": 600,
@@ -223,6 +273,12 @@ def update_agent(agent_id, fields):
         changes["refuse"] = [C.text(x, 60) for x in items if C.text(x, 60)][:20]
     changes["updated"] = C.now()
     a.update(**changes)
+    if "review_months" in fields:
+        m = fields["review_months"]
+        try:
+            a["review_months"] = int(m) if isinstance(m, (int, float)) and int(m) in Guard.MONTHS else 0
+        except Exception:
+            return C.fail("Saved, except how long approvals last. " + Guard.NEEDS_UPDATE)
     if "gaps" in fields:
         try:  # a newer column, written on its own so an unaccepted schema change can't block the rest
             a["gaps"] = fields["gaps"] if fields["gaps"] in LiveFace.GAP_MODES else "approved"
@@ -271,8 +327,44 @@ def set_expert(agent_id, name, email, title=""):
         return C.fail("Add the expert's name (at least 2 characters).")
     if not re.match(r"^[^@\s]+@[^@\s]+\.[a-z]{2,}$", email):
         return C.fail("That email doesn't look right. Check it and try again.")
+    if email == (a["owner"]["email"] or "").lower():
+        return C.fail("That's your own email. While no expert is invited, you approve the answers yourself.")
+    if email == (LiveFace.col(a, "second_email") or "").lower():
+        return C.fail("That's the second approver already. The two approvals must come from two people.")
     a.update(expert_name=name, expert_email=email, expert_title=C.text(title, 80), updated=C.now())
     Audit.log(a, "expert", C.name_of(me) + " (owner)", detail="%s invited to approve answers." % name)
+    return C.ok(agent=agent_full(a, role))
+
+
+@anvil.server.callable(require_user=True)
+def set_second(agent_id, name, email, title=""):
+    """Add, change or remove the second approver: from then on an answer needs the expert's yes and theirs."""
+    a, me, role = load_agent(agent_id, need=("owner",))
+    from . import Audit
+    name, email = C.text(name, 60), C.text(email, 120).lower()
+    who = C.name_of(me) + " (owner)"
+    if not email:
+        a.update(second_name="", second_email="", second_title="", updated=C.now())
+        for t in app_tables.topics.search(agent=a, status="second_review"):
+            t.update(status="in_review", first_by="", first_at=None, first_fp="")
+        Audit.log(a, "expert", who, detail="Second approver removed: answers that waited for them went back to the expert.")
+        return C.ok(agent=agent_full(a, role))
+    if not Lifetime.unlocked(me):
+        return dict(C.fail("A second approver comes with lifetime access."), lifetime=True)
+    if not a["expert_email"]:
+        return C.fail("Invite the expert first. The second approver looks at an answer after the expert said yes.")
+    if len(name) < 2:
+        return C.fail("Add the second approver's name (at least 2 characters).")
+    if not re.match(r"^[^@\s]+@[^@\s]+\.[a-z]{2,}$", email):
+        return C.fail("That email doesn't look right. Check it and try again.")
+    if email in (a["expert_email"].lower(), (a["owner"]["email"] or "").lower()):
+        return C.fail("The two approvals must come from two people: use an email that isn't yours or the expert's.")
+    try:
+        a.update(second_name=name, second_email=email, second_title=C.text(title, 80), updated=C.now())
+    except Exception as e:  # noqa: BLE001  new columns
+        print("set_second: %r" % (e,))
+        return C.fail(Guard.NEEDS_UPDATE)
+    Audit.log(a, "expert", who, detail="%s added as second approver: new approvals need both." % name)
     return C.ok(agent=agent_full(a, role))
 
 
@@ -282,6 +374,7 @@ def delete_agent(agent_id):
     tables_ = [app_tables.asks, app_tables.versions, app_tables.topics, app_tables.sources]
     if getattr(app_tables, "audit", None) is not None:
         tables_.insert(0, app_tables.audit)
+    tables_ = [t for t in (getattr(app_tables, n, None) for n in ("checks", "signoffs")) if t is not None] + tables_
     for table in tables_:
         for r in table.search(agent=a):
             r.delete()

@@ -11,16 +11,20 @@ from anvil.tables import app_tables
 import anvil.tables as tables
 
 from . import common as C
-from . import Agents, DemoData, Engine, LiveFace, Versions
+from . import Agents, DemoData, Engine, Guard, LiveFace, Versions
 
 LINES = {
     "en": {"refuse": "That's outside what I'm allowed to talk about ({s}). Please ask the people who can help with it directly.",
            "unknown": "I don't have an approved answer for that yet. I've passed your question on to {e}, so it may be added soon.",
            "unknown_noexp": "I don't have an approved answer for that yet. I've passed your question on to my team.",
+           "held": "My answer to that is being checked again, so I won't repeat it until {e} confirms it. I've noted your question.",
+           "held_noexp": "My answer to that is being checked again, so I won't repeat it until it's confirmed. I've noted your question.",
            "hello": "Hello! Ask me anything about {d}."},
     "fr": {"refuse": "Ça dépasse ce dont j'ai le droit de parler ({s}). Adressez-vous directement aux personnes qui peuvent vous aider.",
            "unknown": "Je n'ai pas encore de réponse approuvée pour ça. J'ai transmis votre question à {e}, elle pourrait être ajoutée bientôt.",
            "unknown_noexp": "Je n'ai pas encore de réponse approuvée pour ça. J'ai transmis votre question à mon équipe.",
+           "held": "Ma réponse à ça est en cours de révision : je ne la répète pas avant que {e} la confirme. J'ai noté votre question.",
+           "held_noexp": "Ma réponse à ça est en cours de révision : je ne la répète pas avant qu'elle soit confirmée. J'ai noté votre question.",
            "hello": "Bonjour! Posez-moi vos questions sur {d}."},
 }
 
@@ -49,10 +53,11 @@ def public_view(a, snap, st=None):
 
 
 def live_snapshot(a):
+    """What this agent may say to the public right now: the live version, minus withdrawn and outdated answers."""
     if not a or not a["live_version"]:
         return None
     v = app_tables.versions.get(agent=a, number=a["live_version"])
-    return v["snapshot"] if v else None
+    return Guard.speakable(a, v["snapshot"] or {}) if v else None
 
 
 @anvil.server.callable
@@ -104,8 +109,8 @@ def resolve(ref, mode="live"):
     """(agent, snapshot, version) for ref = slug (live) or agent id (preview: the editor's Try tab, team only, the
     topics approved right now), or None when a live agent isn't published. Preview raises PermissionDenied."""
     if mode == "preview":
-        a, me, role = Agents.load_agent(ref, need=("owner", "expert", "viewer", "admin"))
-        return a, Versions.snapshot(a), 0
+        a, me, role = Agents.load_agent(ref, need=("owner", "expert", "second", "viewer", "admin"))
+        return a, Guard.speakable(a, Versions.candidate(a)), 0
     a = app_tables.agents.get(slug=C.text(ref, 60)) if ref else None
     snap = live_snapshot(a)
     if a is None or snap is None:
@@ -124,6 +129,11 @@ def answer(question, lang, snap, expert, domain, version=0):
         return {"text": L["refuse"].format(s=subject), "lang": lang, "kind": "refused", "topic_id": None, "by": "",
                 "why": why("refused", version, expert, subject=subject)}
     t, score = Engine.best_topic(question, snap.get("topics") or [])
+    h, h_score = Engine.best_topic(question, snap.get("held") or [])
+    if h is not None and (t is None or h_score > score):
+        # the best fit is an answer that may not be said now: say so, never fall back on a worse fit
+        return {"text": L["held"].format(e=expert) if expert else L["held_noexp"], "lang": lang, "kind": "held",
+                "topic_id": h.get("id"), "by": "", "why": why("held", version, expert)}
     if t is None:
         text = L["unknown"].format(e=expert) if expert else L["unknown_noexp"]
         return {"text": text, "lang": lang, "kind": "unknown", "topic_id": None, "by": "",
@@ -176,7 +186,7 @@ def _put_pending(job, a, version, mode, question, r, expert):
 
 def _settle(a, r, question, version, mode, live, spoken):
     """Log the question and, when the live face hasn't spoken the reply yet, have it say it."""
-    if r["kind"] in ("answer", "unknown", "generated") and not (mode == "preview" and a["is_demo"]):
+    if r["kind"] in ("answer", "unknown", "generated", "held") and not (mode == "preview" and a["is_demo"]):
         row = app_tables.asks.add_row(agent=a, question=question, lang=r["lang"], topic_id=r["topic_id"] or "",
                                       answered=r["kind"] == "answer", version=version, mode=mode, resolved=False,
                                       created=C.now(), is_demo=bool(a["is_demo"]))

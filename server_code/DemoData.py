@@ -16,7 +16,7 @@ from . import DemoContent, Engine
 
 PRODUCER = ("Lina Moreau", "lina.demo@example.com")
 # Tables that hold demo rows (each has an is_demo column). Children before parents.
-DEMO_TABLES = ["audit", "asks", "versions", "topics", "sources", "agents"]
+DEMO_TABLES = ["checks", "signoffs", "audit", "asks", "versions", "topics", "sources", "agents"]
 
 
 def state():
@@ -30,8 +30,25 @@ def ensure_loaded():
     """Call from the app's main data callables: loads the demo once, unless an admin removed it."""
     if state() == "never":
         load()
-    elif state() == "loaded" and C.get_setting("demo_faces_v", 0) != FACES_V:
+        return
+    if state() != "loaded":
+        return
+    if C.get_setting("demo_faces_v", 0) != FACES_V:
         sync_faces()
+    if not C.get_setting("demo_checks", False) and getattr(app_tables, "checks", None) is not None:
+        C.set_setting("demo_checks", True)  # first, so two visitors don't both add them
+        for a in app_tables.agents.search(is_demo=True):
+            seed_checks(a)
+
+
+def seed_checks(a):
+    """Test questions for a demo guide: each approved topic's question, its off-limits subjects, one it can't know."""
+    if getattr(app_tables, "checks", None) is None:
+        return
+    from . import Checks
+    todo = Checks.starting_set(a)[:14] + [("What is the weather like tomorrow?", "en", "unknown", "")]
+    for q, lang, expect, tid in todo:
+        Checks._add(a, PRODUCER[0], q, lang, expect, tid)
 
 
 def sync_faces():
@@ -98,6 +115,7 @@ def load():
                                         published_at=C.now() - dt.timedelta(days=8 - 3 * vi), is_demo=True)
         a.update(live_version=len(t["versions"]), status="live")
         _seed_audit(a, t, rows)
+        seed_checks(a)
         for gi, q in enumerate(t["gaps"]):
             app_tables.asks.add_row(agent=a, question=q, lang=Engine.lang_of(q), topic_id="", answered=False,
                                     version=a["live_version"], mode="live", resolved=False,
@@ -108,6 +126,7 @@ def load():
                                         answered=True, version=a["live_version"], mode="live", resolved=False,
                                         created=C.now() - dt.timedelta(hours=3 + 7 * k + gi), is_demo=True)
     C.set_setting("demo", "loaded")
+    C.set_setting("demo_checks", getattr(app_tables, "checks", None) is not None)
     return counts()
 
 

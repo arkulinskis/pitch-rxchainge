@@ -1,6 +1,9 @@
 """Topics (one question + its approved answer, English and French side by side) and sources (what drafts are built from).
 
 Life of a topic:  draft -> in_review (sent to the expert) -> approved   (or -> changes, with the expert's note)
+With a second approver:  in_review -> second_review (the expert said yes) -> approved
+An approval is for exact words (Guard.fingerprint) and can carry a "check again by" date. Asking for changes on
+approved words withdraws them: the public agent stops saying them at once, in every version.
 Editing an approved topic's text puts it back to draft: nothing reaches the public agent without approval.
 With no expert invited, the owner approves (shown as "approved by the owner, no expert yet").
 """
@@ -9,18 +12,22 @@ from anvil.tables import app_tables
 import anvil.tables as tables
 
 from . import common as C
-from . import Agents, Audit, Engine
+from . import Agents, Audit, Engine, Guard
+from .LiveFace import col
 
-STATUSES = ["draft", "in_review", "approved", "changes"]
+STATUSES = ["draft", "in_review", "second_review", "approved", "changes"]
 
 
 def topic_dict(t):
+    rb = col(t, "review_by", None) if t["status"] == "approved" else None
     return {"id": t.get_id(), "question_en": t["question_en"] or "", "question_fr": t["question_fr"] or "",
             "answer_en": t["answer_en"] or "", "answer_fr": t["answer_fr"] or "", "keywords": t["keywords"] or "",
             "status": t["status"] or "draft", "review_note": t["review_note"] or "",
             "approved_by": t["approved_by"] or "", "approved_at": C.iso(t["approved_at"]),
             "used": list(t["used"] or []), "updated": C.iso(t["updated"]),
-            "missing_fr": not (t["question_fr"] and t["answer_fr"])}
+            "missing_fr": not (t["question_fr"] and t["answer_fr"]), "fp": Guard.fingerprint(t.get_id(), t),
+            "review_by": C.iso(rb), "due": Guard.due(rb), "first_by": col(t, "first_by"),
+            "months": int(col(t, "months", 0) or 0)}
 
 
 def _topic(topic_id, need=("owner", "expert")):
@@ -42,10 +49,21 @@ def actor(me, role, a):
     """How a person appears in the audit trail: name + role."""
     if role == "expert":
         return "%s (expert)" % (a["expert_name"] or C.name_of(me))
+    if role == "second":
+        return "%s (second approver)" % (col(a, "second_name") or C.name_of(me))
     return "%s (%s)" % (C.name_of(me), "owner" if role == "owner" else role or "member")
 
 
+STALE = "Someone changed this topic while you had it open. Close it and open it again to see the new words."
+
+
+def _clear_first(t):
+    if col(t, "first_by"):
+        t.update(first_by="", first_at=None, first_fp="")
+
+
 @anvil.server.callable(require_user=True)
+@tables.in_transaction
 def save_topic(agent_id, topic_id, fields):
     """Create (topic_id None) or update a topic. Changing the words of an approved topic sends it back to draft."""
     if topic_id:
@@ -70,6 +88,9 @@ def save_topic(agent_id, topic_id, fields):
                                       used=used, updated=C.now(), is_demo=False, keywords=kw, **f)
         Audit.log(a, "created", actor(me, role, a), t)
     else:
+        base = fields.get("base")  # the words this person started from: never overwrite someone else's edit
+        if base and base != Guard.fingerprint(t.get_id(), t):
+            return dict(C.fail(STALE), stale=True)
         changed = any((t[k] or "") != f[k] for k in f)
         t.update(keywords=kw, updated=C.now(), **f)
         if used:
@@ -77,8 +98,13 @@ def save_topic(agent_id, topic_id, fields):
         if changed and t["status"] == "approved":
             t.update(status="draft", approved_by="", approved_at=None)
             Audit.log(a, "reopened", actor(me, role, a), t, "The approved wording changed, so it needs approval again.")
+        elif changed and t["status"] == "second_review":
+            t["status"] = "draft"
+            Audit.log(a, "reopened", actor(me, role, a), t, "Edited between the two approvals: both are needed again.")
         elif changed:
             Audit.log(a, "edited", actor(me, role, a), t)
+        if changed:
+            _clear_first(t)
     _touch(a)
     return C.ok(topic=topic_dict(t))
 
@@ -102,6 +128,8 @@ def submit_topic(topic_id):
     t, me, role = _topic(topic_id)
     if not (t["answer_en"] or t["answer_fr"]):
         return C.fail("Write or draft an answer before sending it for review.")
+    if t["status"] in ("approved", "second_review"):
+        return C.fail("These words are already approved. Change them first, or leave them as they are.")
     t.update(status="in_review", review_note="", updated=C.now())
     _touch(t["agent"])
     Audit.log(t["agent"], "submitted", actor(me, role, t["agent"]), t)
@@ -109,34 +137,116 @@ def submit_topic(topic_id):
 
 
 @anvil.server.callable(require_user=True)
-def review_topic(topic_id, decision, note=""):
-    """The expert approves, or asks for changes with a note. With no expert invited, the owner approves."""
-    t, me, role = _topic(topic_id)
+@tables.in_transaction
+def review_topic(topic_id, decision, note="", seen="", months=None):
+    """Approve, or ask for changes with a note. The expert approves; with no expert invited, the owner does; with a
+    second approver both must say yes to the same words. seen = topic["fp"] of the words the person read: if they
+    changed meanwhile, nothing is approved. months = how long the approval lasts (None = the agent's usual)."""
+    t, me, role = _topic(topic_id, need=("owner", "expert", "second"))
     a = t["agent"]
-    if a["expert_email"] and role != "expert":
+    if a["expert_email"] and role == "owner":
         return C.fail("Only %s (the expert) can approve this agent's answers." % (a["expert_name"] or "the expert"))
+    fp = Guard.fingerprint(t.get_id(), t)
+    if seen != fp:
+        return dict(C.fail("The words changed while you were reading. Look at the new ones before you decide."), stale=True)
     if decision == "approve":
-        if not (t["answer_en"] and t["answer_fr"]):
-            return C.fail("Approve needs both the English and the French answer.")
-        who = (a["expert_name"] or C.name_of(me)) if role == "expert" else C.name_of(me) + " (owner, no expert yet)"
-        t.update(status="approved", approved_by=who, approved_at=C.now(), review_note="", updated=C.now())
-        Audit.log(a, "approved", who, t, "English and French answers approved.")
-    elif decision == "changes":
-        note = C.text(note, 400, multiline=True)
-        if len(note) < 3:
-            return C.fail("Say what should change, so the writer knows what to fix.")
-        t.update(status="changes", review_note=note, approved_by="", approved_at=None, updated=C.now())
-        Audit.log(a, "changes", actor(me, role, a), t, note)
-    else:
+        return _approve(a, t, me, role, fp, months)
+    if decision != "changes":
         return C.fail("Pick approve or ask for changes.")
+    note = C.text(note, 400, multiline=True)
+    if len(note) < 3:
+        return C.fail("Say what should change, so the writer knows what to fix.")
+    who = actor(me, role, a)
+    live = fp in _live_fps(a)
+    if not Guard.sign(a, t.get_id(), fp, "withdrawn", who, role, note=note) and live:
+        return C.fail("This answer is on the public page and can't be stopped yet. " + Guard.NEEDS_UPDATE +
+                      " Until then, the owner can take the agent offline on the Publish tab.")
+    t.update(status="changes", review_note=note, approved_by="", approved_at=None, updated=C.now())
+    _clear_first(t)
+    if col(t, "review_by", None):
+        t["review_by"] = None
+    Audit.log(a, "changes", who, t, note)
+    if live:
+        Audit.log(a, "withdrawn", who, t, "The public agent stopped saying this answer.")
+    _touch(a)
+    return C.ok(topic=topic_dict(t), stopped=live)
+
+
+def _live_fps(a):
+    v = app_tables.versions.get(agent=a, number=a["live_version"]) if a["live_version"] else None
+    return set(Guard.snap_fp(x) for x in ((v["snapshot"] or {}).get("topics") or [])) if v else set()
+
+
+def _approve(a, t, me, role, fp, months):
+    if not (t["answer_en"] and t["answer_fr"]):
+        return C.fail("Approve needs both the English and the French answer.")
+    second = Agents.second_of(a)
+    st = t["status"]
+    if role == "second" and (st != "second_review" or col(t, "first_fp") != fp):
+        return C.fail("%s approves first. It comes to you after that." % (a["expert_name"] or "The expert"))
+    if role != "second" and st == "second_review":
+        return C.fail("You already approved this. It is waiting for %s." % (second["name"] if second else "the second approver"))
+    if months is None:
+        months = col(t, "months", 0) if role == "second" else Agents.review_months(a)
+    months = int(months) if isinstance(months, (int, float)) and int(months) in Guard.MONTHS else 0
+    if (months or second) and not Guard.ready():
+        return C.fail(Guard.NEEDS_UPDATE)
+    who = (a["expert_name"] or C.name_of(me)) if role == "expert" else C.name_of(me) + " (owner, no expert yet)"
+    if second and role != "second":
+        Guard.sign(a, t.get_id(), fp, "first", who, role)
+        t.update(status="second_review", review_note="", first_by=who, first_at=C.now(), first_fp=fp, months=months,
+                 updated=C.now())
+        Audit.log(a, "first_approved", who, t, "Now waiting for %s, the second approver." % second["name"])
+        _touch(a)
+        return C.ok(topic=topic_dict(t), waiting=second["name"])
+    if role == "second":
+        who = "%s, %s" % (col(t, "first_by"), col(a, "second_name") or C.name_of(me))
+    again = t["status"] == "approved"
+    rb = Guard.until(months)
+    Guard.sign(a, t.get_id(), fp, "approved", who, role, review_by=rb)
+    t.update(status="approved", approved_by=who, approved_at=C.now(), review_note="", updated=C.now())
+    if months or col(t, "review_by", None) or col(t, "months", 0):
+        t.update(review_by=rb, months=months)
+    Audit.log(a, "renewed" if again else "approved", who, t, ("Checked again, same words. " if again else
+              "English and French answers approved. ") + ("Check again by %s." % rb.date().isoformat() if rb else ""))
     _touch(a)
     return C.ok(topic=topic_dict(t))
 
 
 @anvil.server.callable(require_user=True)
-def delete_topic(topic_id):
+@tables.in_transaction
+def stop_answer(topic_id):
+    """Stop the public agent from saying this topic's live words, now, without publishing. (A newer draft of the same
+    topic is untouched.) The words can only come back when they are approved again."""
+    t, me, role = _topic(topic_id, need=("owner", "expert", "second"))
+    a = t["agent"]
+    v = app_tables.versions.get(agent=a, number=a["live_version"]) if a["live_version"] else None
+    live = [x for x in ((v["snapshot"] or {}).get("topics") or []) if x.get("id") == topic_id] if v else []
+    if not live:
+        return C.fail("The public agent doesn't say this answer right now.")
+    who = actor(me, role, a)
+    fp = Guard.snap_fp(live[0])
+    if not Guard.sign(a, topic_id, fp, "withdrawn", who, role, note="Stopped by hand."):
+        return C.fail(Guard.NEEDS_UPDATE)
+    if fp == Guard.fingerprint(topic_id, t) and t["status"] in ("approved", "second_review"):
+        t.update(status="draft", approved_by="", approved_at=None, updated=C.now())
+        _clear_first(t)
+        if col(t, "review_by", None):
+            t["review_by"] = None
+    Audit.log(a, "withdrawn", who, t, "Stopped by hand: the public agent no longer says this answer.")
+    _touch(a)
+    return C.ok(topic=topic_dict(t))
+
+
+@anvil.server.callable(require_user=True)
+def delete_topic(topic_id, stop=False):
+    """stop=True: the public agent also stops saying it now (otherwise the live version keeps it until you publish)."""
     t, me, role = _topic(topic_id)
     a = t["agent"]
+    if stop:
+        r = stop_answer(topic_id)
+        if not r.get("ok"):
+            return r
     Audit.log(a, "deleted", actor(me, role, a), t)
     t.delete()
     _touch(a)
@@ -145,19 +255,37 @@ def delete_topic(topic_id):
 
 @anvil.server.callable(require_user=True)
 def review_queue():
-    """Topics waiting for me: as the invited expert (in review), or as an owner with no expert (in review)."""
+    """What waits for me: as the expert, as the second approver, or as an owner with no expert. why = "new", "second"
+    (the first approver said yes), "soon" or "expired" (an approval running out). When other words of the topic are
+    live now, was_en / was_fr hold the word-by-word difference."""
+    from . import Compare
     me = C.require_user()
     email = (me["email"] or "").lower()
+    mine = [(a, "expert") for a in app_tables.agents.search(expert_email=email) if a["owner"] != me] if email else []
+    mine += [(a, "owner") for a in app_tables.agents.search(owner=me) if not a["expert_email"]]
+    try:
+        mine += [(a, "second") for a in app_tables.agents.search(second_email=email)] if email else []
+    except Exception as e:  # noqa: BLE001  the column is new: nobody is a second approver before the update
+        print("second approvers not available yet: %r" % (e,))
     out = []
-    for a in app_tables.agents.search():
-        mine = a["expert_email"] and a["expert_email"].lower() == email
-        owner_no_expert = a["owner"] == me and not a["expert_email"]
-        if not (mine or owner_no_expert):
-            continue
-        for t in app_tables.topics.search(tables.order_by("updated", ascending=False), agent=a, status="in_review"):
+    for a, role in mine:
+        live = {x.get("id"): x for x in Compare.stored(a, a["live_version"]).get("topics") or []}
+        for t in app_tables.topics.search(tables.order_by("updated", ascending=False), agent=a):
             d = topic_dict(t)
-            d.update(agent_id=a.get_id(), agent_name=a["name"], face=a["face"] or {})
+            if d["status"] == ("second_review" if role == "second" else "in_review"):
+                why = "second" if role == "second" else "new"
+            elif role != "second" and d["status"] == "approved" and d["due"]:
+                why = d["due"]
+            else:
+                continue
+            old = live.get(d["id"])
+            if old and Guard.snap_fp(old) != d["fp"]:
+                d.update(was_en=Compare.words(old.get("answer_en"), d["answer_en"]),
+                         was_fr=Compare.words(old.get("answer_fr"), d["answer_fr"]))
+            d.update(agent_id=a.get_id(), agent_name=a["name"], face=a["face"] or {}, why=why,
+                     usual=Agents.review_months(a) if why != "second" else d["months"])
             out.append(d)
+    out.sort(key=lambda d: ("expired", "second", "new", "soon").index(d["why"]))
     return {"items": out}
 
 

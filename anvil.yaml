@@ -3,78 +3,151 @@ db_schema:
   agents:
     client: none
     columns:
-    - admin_ui: {order: 0, width: 200}
+    - admin_ui:
+        order: 0
+        width: 200
       name: owner
       target: users
       type: link_single
-    - admin_ui: {order: 1, width: 200}
+    - admin_ui:
+        order: 1
+        width: 200
       name: slug
       type: string
-    - admin_ui: {order: 2, width: 200}
+    - admin_ui:
+        order: 2
+        width: 200
       name: name
       type: string
-    - admin_ui: {order: 3, width: 200}
+    - admin_ui:
+        order: 3
+        width: 200
       name: tagline_en
       type: string
-    - admin_ui: {order: 4, width: 200}
+    - admin_ui:
+        order: 4
+        width: 200
       name: tagline_fr
       type: string
-    - admin_ui: {order: 5, width: 200}
+    - admin_ui:
+        order: 5
+        width: 200
       name: domain
       type: string
-    - admin_ui: {order: 6, width: 200}
+    - admin_ui:
+        order: 6
+        width: 200
       name: expert_name
       type: string
-    - admin_ui: {order: 7, width: 200}
+    - admin_ui:
+        order: 7
+        width: 200
       name: expert_title
       type: string
-    - admin_ui: {order: 8, width: 200}
+    - admin_ui:
+        order: 8
+        width: 200
       name: expert_email
       type: string
-    - admin_ui: {order: 9, width: 200}
+    - admin_ui:
+        order: 9
+        width: 200
       name: tone
       type: string
-    - admin_ui: {order: 10, width: 200}
+    - admin_ui:
+        order: 10
+        width: 200
       name: scope_en
       type: string
-    - admin_ui: {order: 11, width: 200}
+    - admin_ui:
+        order: 11
+        width: 200
       name: scope_fr
       type: string
-    - admin_ui: {order: 12, width: 200}
+    - admin_ui:
+        order: 12
+        width: 200
       name: refuse
       type: simpleObject
-    - admin_ui: {order: 13, width: 200}
+    - admin_ui:
+        order: 13
+        width: 200
       name: greeting_en
       type: string
-    - admin_ui: {order: 14, width: 200}
+    - admin_ui:
+        order: 14
+        width: 200
       name: greeting_fr
       type: string
-    - admin_ui: {order: 15, width: 200}
+    - admin_ui:
+        order: 15
+        width: 200
       name: face
       type: simpleObject
-    - admin_ui: {order: 16, width: 200}
+    - admin_ui:
+        order: 16
+        width: 200
       name: status
       type: string
-    - admin_ui: {order: 17, width: 200}
+    - admin_ui:
+        order: 17
+        width: 200
       name: live_version
       type: number
-    - admin_ui: {order: 18, width: 200}
+    - admin_ui:
+        order: 18
+        width: 200
       name: template
       type: string
-    - admin_ui: {order: 19, width: 200}
+    - admin_ui:
+        order: 19
+        width: 200
       name: created
       type: datetime
-    - admin_ui: {order: 20, width: 200}
+    - admin_ui:
+        order: 20
+        width: 200
       name: updated
       type: datetime
-    - admin_ui: {order: 21, width: 200}
+    - admin_ui:
+        order: 21
+        width: 200
       name: is_demo
       type: bool
-    - admin_ui: {order: 22, width: 200}
+    - admin_ui:
+        order: 22
+        width: 200
       name: gaps
       type: string
-    - admin_ui: {order: 23, width: 200}
+    - admin_ui:
+        order: 23
+        width: 200
       name: tools
+      type: simpleObject
+    - admin_ui:
+        order: 24
+        width: 200
+      name: second_name
+      type: string
+    - admin_ui:
+        order: 25
+        width: 200
+      name: second_email
+      type: string
+    - admin_ui:
+        order: 26
+        width: 200
+      name: second_title
+      type: string
+    - admin_ui:
+        order: 27
+        width: 200
+      name: review_months
+      type: number
+    - admin_ui:
+        order: 28
+        width: 200
+      name: widget
       type: simpleObject
     indexes: []
     server: full
@@ -82,10 +155,14 @@ db_schema:
   app_settings:
     client: none
     columns:
-    - admin_ui: {order: 0, width: 200}
+    - admin_ui:
+        order: 0
+        width: 200
       name: key
       type: string
-    - admin_ui: {order: 1, width: 200}
+    - admin_ui:
+        order: 1
+        width: 200
       name: value
       type: simpleObject
     indexes: []
@@ -94,38 +171,60 @@ db_schema:
   asks:
     client: none
     columns:
-    - admin_ui: {order: 0, width: 200}
+    - admin_ui:
+        order: 0
+        width: 200
       name: agent
       target: agents
       type: link_single
-    - admin_ui: {order: 1, width: 200}
+    - admin_ui:
+        order: 1
+        width: 200
       name: question
       type: string
-    - admin_ui: {order: 2, width: 200}
+    - admin_ui:
+        order: 2
+        width: 200
       name: lang
       type: string
-    - admin_ui: {order: 3, width: 200}
+    - admin_ui:
+        order: 3
+        width: 200
       name: topic_id
       type: string
-    - admin_ui: {order: 4, width: 200}
+    - admin_ui:
+        order: 4
+        width: 200
       name: answered
       type: bool
-    - admin_ui: {order: 5, width: 200}
+    - admin_ui:
+        order: 5
+        width: 200
       name: version
       type: number
-    - admin_ui: {order: 6, width: 200}
+    - admin_ui:
+        order: 6
+        width: 200
       name: mode
       type: string
-    - admin_ui: {order: 7, width: 200}
+    - admin_ui:
+        order: 7
+        width: 200
       name: resolved
       type: bool
-    - admin_ui: {order: 8, width: 200}
+    - admin_ui:
+        order: 8
+        width: 200
       name: created
       type: datetime
-    - admin_ui: {order: 9, width: 200}
+    - admin_ui:
+        order: 9
+        width: 200
       name: is_demo
       type: bool
-    - admin_ui: {order: 10, width: 200}
+    - admin_ui:
+        order: 10
+        width: 200
       name: reply
       type: string
     indexes: []
@@ -134,32 +233,50 @@ db_schema:
   audit:
     client: none
     columns:
-    - admin_ui: {order: 0, width: 200}
+    - admin_ui:
+        order: 0
+        width: 200
       name: agent
       target: agents
       type: link_single
-    - admin_ui: {order: 1, width: 200}
+    - admin_ui:
+        order: 1
+        width: 200
       name: topic_id
       type: string
-    - admin_ui: {order: 2, width: 200}
+    - admin_ui:
+        order: 2
+        width: 200
       name: topic
       type: string
-    - admin_ui: {order: 3, width: 200}
+    - admin_ui:
+        order: 3
+        width: 200
       name: action
       type: string
-    - admin_ui: {order: 4, width: 200}
+    - admin_ui:
+        order: 4
+        width: 200
       name: actor
       type: string
-    - admin_ui: {order: 5, width: 200}
+    - admin_ui:
+        order: 5
+        width: 200
       name: detail
       type: string
-    - admin_ui: {order: 6, width: 200}
+    - admin_ui:
+        order: 6
+        width: 200
       name: version
       type: number
-    - admin_ui: {order: 7, width: 200}
+    - admin_ui:
+        order: 7
+        width: 200
       name: when
       type: datetime
-    - admin_ui: {order: 8, width: 200}
+    - admin_ui:
+        order: 8
+        width: 200
       name: is_demo
       type: bool
     indexes: []
@@ -168,94 +285,310 @@ db_schema:
   error_log:
     client: none
     columns:
-    - admin_ui: {order: 0, width: 200}
+    - admin_ui:
+        order: 0
+        width: 200
       name: when
       type: datetime
-    - admin_ui: {order: 1, width: 120}
+    - admin_ui:
+        order: 1
+        width: 120
       name: source
       type: string
-    - admin_ui: {order: 2, width: 160}
+    - admin_ui:
+        order: 2
+        width: 160
       name: kind
       type: string
-    - admin_ui: {order: 3, width: 300}
+    - admin_ui:
+        order: 3
+        width: 300
       name: message
       type: string
-    - admin_ui: {order: 4, width: 300}
+    - admin_ui:
+        order: 4
+        width: 300
       name: traceback
       type: string
-    - admin_ui: {order: 5, width: 200}
+    - admin_ui:
+        order: 5
+        width: 200
       name: page
       type: string
-    - admin_ui: {order: 6, width: 120}
+    - admin_ui:
+        order: 6
+        width: 120
       name: session
       type: string
-    - admin_ui: {order: 7, width: 200}
+    - admin_ui:
+        order: 7
+        width: 200
       name: user
       target: users
       type: link_single
     indexes: []
     server: full
     title: Error log
+  checks:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: agent
+      target: agents
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 200
+      name: question
+      type: string
+    - admin_ui:
+        order: 2
+        width: 200
+      name: lang
+      type: string
+    - admin_ui:
+        order: 3
+        width: 200
+      name: expect
+      type: string
+    - admin_ui:
+        order: 4
+        width: 200
+      name: topic_id
+      type: string
+    - admin_ui:
+        order: 5
+        width: 200
+      name: topic
+      type: string
+    - admin_ui:
+        order: 6
+        width: 200
+      name: by
+      type: string
+    - admin_ui:
+        order: 7
+        width: 200
+      name: created
+      type: datetime
+    - admin_ui:
+        order: 8
+        width: 200
+      name: is_demo
+      type: bool
+    indexes: []
+    server: full
+    title: Test questions
   feedback:
     client: none
     columns:
-    - admin_ui: {order: 0, width: 200}
+    - admin_ui:
+        order: 0
+        width: 200
       name: user
       target: users
       type: link_single
-    - admin_ui: {order: 1, width: 200}
+    - admin_ui:
+        order: 1
+        width: 200
       name: name
       type: string
-    - admin_ui: {order: 2, width: 200}
+    - admin_ui:
+        order: 2
+        width: 200
       name: email
       type: string
-    - admin_ui: {order: 3, width: 200}
+    - admin_ui:
+        order: 3
+        width: 200
       name: kind
       type: string
-    - admin_ui: {order: 4, width: 200}
+    - admin_ui:
+        order: 4
+        width: 200
       name: message
       type: string
-    - admin_ui: {order: 5, width: 200}
+    - admin_ui:
+        order: 5
+        width: 200
       name: context
       type: simpleObject
-    - admin_ui: {order: 6, width: 200}
+    - admin_ui:
+        order: 6
+        width: 200
       name: status
       type: string
-    - admin_ui: {order: 7, width: 200}
+    - admin_ui:
+        order: 7
+        width: 200
       name: note
       type: string
-    - admin_ui: {order: 8, width: 200}
+    - admin_ui:
+        order: 8
+        width: 200
       name: created
       type: datetime
     indexes: []
     server: full
     title: Feedback
-  sources:
+  lifetime_purchases:
     client: none
     columns:
-    - admin_ui: {order: 0, width: 200}
+    - admin_ui:
+        order: 0
+        width: 200
+      name: user
+      target: users
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 220
+      name: email
+      type: string
+    - admin_ui:
+        order: 2
+        width: 110
+      name: status
+      type: string
+    - admin_ui:
+        order: 3
+        width: 90
+      name: amount
+      type: number
+    - admin_ui:
+        order: 4
+        width: 70
+      name: currency
+      type: string
+    - admin_ui:
+        order: 5
+        width: 200
+      name: session
+      type: string
+    - admin_ui:
+        order: 6
+        width: 200
+      name: payment_intent
+      type: string
+    - admin_ui:
+        order: 7
+        width: 180
+      name: created
+      type: datetime
+    - admin_ui:
+        order: 8
+        width: 180
+      name: updated
+      type: datetime
+    - admin_ui:
+        order: 9
+        width: 220
+      name: note
+      type: string
+    indexes: []
+    server: full
+    title: Lifetime purchases
+  signoffs:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
       name: agent
       target: agents
       type: link_single
-    - admin_ui: {order: 1, width: 200}
-      name: title
+    - admin_ui:
+        order: 1
+        width: 200
+      name: topic_id
       type: string
-    - admin_ui: {order: 2, width: 200}
+    - admin_ui:
+        order: 2
+        width: 200
+      name: fp
+      type: string
+    - admin_ui:
+        order: 3
+        width: 200
       name: kind
       type: string
-    - admin_ui: {order: 3, width: 200}
+    - admin_ui:
+        order: 4
+        width: 200
+      name: by
+      type: string
+    - admin_ui:
+        order: 5
+        width: 200
+      name: role
+      type: string
+    - admin_ui:
+        order: 6
+        width: 200
+      name: review_by
+      type: datetime
+    - admin_ui:
+        order: 7
+        width: 200
+      name: when
+      type: datetime
+    - admin_ui:
+        order: 8
+        width: 200
+      name: note
+      type: string
+    - admin_ui:
+        order: 9
+        width: 200
+      name: is_demo
+      type: bool
+    indexes: []
+    server: full
+    title: Approvals given and withdrawn
+  sources:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: agent
+      target: agents
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 200
+      name: title
+      type: string
+    - admin_ui:
+        order: 2
+        width: 200
+      name: kind
+      type: string
+    - admin_ui:
+        order: 3
+        width: 200
       name: lang
       type: string
-    - admin_ui: {order: 4, width: 200}
+    - admin_ui:
+        order: 4
+        width: 200
       name: body
       type: string
-    - admin_ui: {order: 5, width: 200}
+    - admin_ui:
+        order: 5
+        width: 200
       name: words
       type: number
-    - admin_ui: {order: 6, width: 200}
+    - admin_ui:
+        order: 6
+        width: 200
       name: created
       type: datetime
-    - admin_ui: {order: 7, width: 200}
+    - admin_ui:
+        order: 7
+        width: 200
       name: is_demo
       type: bool
     indexes: []
@@ -264,112 +597,195 @@ db_schema:
   topics:
     client: none
     columns:
-    - admin_ui: {order: 0, width: 200}
+    - admin_ui:
+        order: 0
+        width: 200
       name: agent
       target: agents
       type: link_single
-    - admin_ui: {order: 1, width: 200}
+    - admin_ui:
+        order: 1
+        width: 200
       name: question_en
       type: string
-    - admin_ui: {order: 2, width: 200}
+    - admin_ui:
+        order: 2
+        width: 200
       name: question_fr
       type: string
-    - admin_ui: {order: 3, width: 200}
+    - admin_ui:
+        order: 3
+        width: 200
       name: answer_en
       type: string
-    - admin_ui: {order: 4, width: 200}
+    - admin_ui:
+        order: 4
+        width: 200
       name: answer_fr
       type: string
-    - admin_ui: {order: 5, width: 200}
+    - admin_ui:
+        order: 5
+        width: 200
       name: keywords
       type: string
-    - admin_ui: {order: 6, width: 200}
+    - admin_ui:
+        order: 6
+        width: 200
       name: status
       type: string
-    - admin_ui: {order: 7, width: 200}
+    - admin_ui:
+        order: 7
+        width: 200
       name: review_note
       type: string
-    - admin_ui: {order: 8, width: 200}
+    - admin_ui:
+        order: 8
+        width: 200
       name: approved_by
       type: string
-    - admin_ui: {order: 9, width: 200}
+    - admin_ui:
+        order: 9
+        width: 200
       name: approved_at
       type: datetime
-    - admin_ui: {order: 10, width: 200}
+    - admin_ui:
+        order: 10
+        width: 200
       name: used
       type: simpleObject
-    - admin_ui: {order: 11, width: 200}
+    - admin_ui:
+        order: 11
+        width: 200
       name: position
       type: number
-    - admin_ui: {order: 12, width: 200}
+    - admin_ui:
+        order: 12
+        width: 200
       name: updated
       type: datetime
-    - admin_ui: {order: 13, width: 200}
+    - admin_ui:
+        order: 13
+        width: 200
       name: is_demo
       type: bool
+    - admin_ui:
+        order: 14
+        width: 200
+      name: review_by
+      type: datetime
+    - admin_ui:
+        order: 15
+        width: 200
+      name: first_by
+      type: string
+    - admin_ui:
+        order: 16
+        width: 200
+      name: first_at
+      type: datetime
+    - admin_ui:
+        order: 17
+        width: 200
+      name: first_fp
+      type: string
+    - admin_ui:
+        order: 18
+        width: 200
+      name: months
+      type: number
     indexes: []
     server: full
     title: Topics
   users:
     client: none
     columns:
-    - admin_ui: {order: 0, width: 200}
+    - admin_ui:
+        order: 0
+        width: 200
       client_hidden: false
       name: email
       type: string
-    - admin_ui: {order: 1, width: 200}
+    - admin_ui:
+        order: 1
+        width: 200
       client_hidden: true
       name: enabled
       type: bool
-    - admin_ui: {order: 2, width: 200}
+    - admin_ui:
+        order: 2
+        width: 200
       client_hidden: true
       name: last_login
       type: datetime
-    - admin_ui: {order: 3, width: 200}
+    - admin_ui:
+        order: 3
+        width: 200
       client_hidden: true
       name: password_hash
       type: string
-    - admin_ui: {order: 4, width: 200}
+    - admin_ui:
+        order: 4
+        width: 200
       client_hidden: true
       name: n_password_failures
       type: number
-    - admin_ui: {order: 5, width: 200}
+    - admin_ui:
+        order: 5
+        width: 200
       client_hidden: true
       name: confirmed_email
       type: bool
-    - admin_ui: {order: 6, width: 200}
+    - admin_ui:
+        order: 6
+        width: 200
       client_hidden: true
       name: signed_up
       type: datetime
-    - admin_ui: {order: 7, width: 200}
+    - admin_ui:
+        order: 7
+        width: 200
       client_hidden: false
       name: display_name
       type: string
-    - admin_ui: {order: 8, width: 200}
+    - admin_ui:
+        order: 8
+        width: 200
       client_hidden: false
       name: is_admin
       type: bool
-    - admin_ui: {order: 9, width: 200}
+    - admin_ui:
+        order: 9
+        width: 200
       client_hidden: false
       name: is_demo
       type: bool
-    - admin_ui: {order: 10, width: 200}
+    - admin_ui:
+        order: 10
+        width: 200
       client_hidden: false
       name: last_seen
       type: datetime
-    - admin_ui: {order: 11, width: 200}
+    - admin_ui:
+        order: 11
+        width: 200
       client_hidden: false
       name: legal_version
       type: string
-    - admin_ui: {order: 12, width: 200}
+    - admin_ui:
+        order: 12
+        width: 200
       client_hidden: false
       name: legal_accepted_at
       type: datetime
-    - admin_ui: {order: 13, width: 200}
+    - admin_ui:
+        order: 13
+        width: 200
       client_hidden: false
       name: legal_source
       type: string
-    - admin_ui: {order: 14, width: 200}
+    - admin_ui:
+        order: 14
+        width: 200
       client_hidden: true
       name: remembered_logins
       type: simpleObject
@@ -379,38 +795,55 @@ db_schema:
   versions:
     client: none
     columns:
-    - admin_ui: {order: 0, width: 200}
+    - admin_ui:
+        order: 0
+        width: 200
       name: agent
       target: agents
       type: link_single
-    - admin_ui: {order: 1, width: 200}
+    - admin_ui:
+        order: 1
+        width: 200
       name: number
       type: number
-    - admin_ui: {order: 2, width: 200}
+    - admin_ui:
+        order: 2
+        width: 200
       name: note
       type: string
-    - admin_ui: {order: 3, width: 200}
+    - admin_ui:
+        order: 3
+        width: 200
       name: snapshot
       type: simpleObject
-    - admin_ui: {order: 4, width: 200}
+    - admin_ui:
+        order: 4
+        width: 200
       name: published_by
       type: string
-    - admin_ui: {order: 5, width: 200}
+    - admin_ui:
+        order: 5
+        width: 200
       name: published_at
       type: datetime
-    - admin_ui: {order: 6, width: 200}
+    - admin_ui:
+        order: 6
+        width: 200
       name: is_demo
       type: bool
     indexes: []
     server: full
     title: Versions
 metadata:
-  description: "Build a talking, bilingual agent from one expert's notes. Every answer is drafted from their sources and approved by them before it goes live."
-  logo_img: "asset:icon-512.png"
-  title: "Agent Studio: expert-approved AI agents with a face"
+  description: Build a talking, bilingual agent from one expert's notes. Every answer is drafted from their sources and approved
+    by them before it goes live.
+  logo_img: asset:icon-512.png
+  title: 'Agent Studio: expert-approved AI agents with a face'
 name: Agent Studio
 native_deps:
   head_html: |
+    <link rel="stylesheet" href="_/theme/nd.css?v=5bbedab50d">
+    <script defer src="_/theme/nd-stage.js?v=001b9dac4b"></script>
     <script src="_/theme/legal-kit.js?v=b1334c1842"></script>
     <!-- seo:start (APP_MAKER/seo: edit seo/apps/pitchrxchainge.json and run seo.py, not here) -->
     <link rel="canonical" href="https://agentstudio.arkvital.com/">
@@ -475,23 +908,38 @@ native_deps:
 package_name: Agent_Studio
 runtime_options:
   client_version: '3'
-  server_spec: {base: python314}
+  server_spec:
+    base: python314
   version: 3
 secrets:
   cf_turn_api_token:
     type: secret
     value:
-      7CCN7VSQBDYXI2DW: {? '' : L1+zIwAzw3Z383s/ZSIeuPkb9wx5e0WjhsZHGI1JBuZT1P+VuQVPZXNTZgbK/yTeAgstyUXq5UfB5a0n7jFKG7IvR1Fjf9Y63bXFRxv20K9/0V3mCgLjTURRXHj7JHm5MXZORLlxdSVRFPWNQDSEMsrV/ji+cfECp7HooxnKIC6h+mLiWUK04T3QEH+zFnWTwC6oIKKRt7o8pX99qQOwJbMLNMwNnQGvAf4cLfI9LUZtmCSjWanyEaGYWBMI06OYHYr97KNhw/T4pJQrHrQV1RN0}
+      7CCN7VSQBDYXI2DW:
+        ? ''
+        : L1+zIwAzw3Z383s/ZSIeuPkb9wx5e0WjhsZHGI1JBuZT1P+VuQVPZXNTZgbK/yTeAgstyUXq5UfB5a0n7jFKG7IvR1Fjf9Y63bXFRxv20K9/0V3mCgLjTURRXHj7JHm5MXZORLlxdSVRFPWNQDSEMsrV/ji+cfECp7HooxnKIC6h+mLiWUK04T3QEH+zFnWTwC6oIKKRt7o8pX99qQOwJbMLNMwNnQGvAf4cLfI9LUZtmCSjWanyEaGYWBMI06OYHYr97KNhw/T4pJQrHrQV1RN0
   cf_turn_key_id:
     type: secret
     value:
-      7CCN7VSQBDYXI2DW: {? '' : 8Lu9SmLyuRBp+IWvfz7dzbUHc5AXymU6W+N0lnVaBaQWbHruJdJ65o0ZM5qcTuIak711OqrKJxI8rfU/cTf7lh2vdVvfCWo3RS3D5kLMRY46Wzs++nSw2FHDRI0o/C6sOmuIqtdffhEr5jEpJO0Cf+1ndDwbqBBtdcJqpRgxi9Cj1h68n6MR05yHwZdHN+0n0mSruDFnQ4cNLNNBsiibxhQQNLHew2t3sCORFdPIgA==}
+      7CCN7VSQBDYXI2DW:
+        ? ''
+        : 8Lu9SmLyuRBp+IWvfz7dzbUHc5AXymU6W+N0lnVaBaQWbHruJdJ65o0ZM5qcTuIak711OqrKJxI8rfU/cTf7lh2vdVvfCWo3RS3D5kLMRY46Wzs++nSw2FHDRI0o/C6sOmuIqtdffhEr5jEpJO0Cf+1ndDwbqBBtdcJqpRgxi9Cj1h68n6MR05yHwZdHN+0n0mSruDFnQ4cNLNNBsiibxhQQNLHew2t3sCORFdPIgA==
 services:
-- client_config: {enable_v2: true}
+- client_config:
+    enable_v2: true
   server_config: {}
   source: /runtime/services/tables.yml
-- client_config: {allow_remember_me: true, allow_signup: true, confirm_email: false, enable_automatically: true, remember_me_days: 30, require_secure_passwords: true, use_email: true, use_google: true}
-  server_config: {user_table: users}
+- client_config:
+    allow_remember_me: true
+    allow_signup: true
+    confirm_email: false
+    enable_automatically: true
+    remember_me_days: 30
+    require_secure_passwords: true
+    use_email: true
+    use_google: true
+  server_config:
+    user_table: users
   source: /runtime/services/anvil/users.yml
 - client_config: {}
   server_config: {}
@@ -499,5 +947,7 @@ services:
 - client_config: {}
   server_config: {}
   source: /runtime/services/anvil/secrets.yml
-startup: {module: startup, type: module}
+startup:
+  module: startup
+  type: module
 uplink_visible: true

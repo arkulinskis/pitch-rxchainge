@@ -71,7 +71,7 @@ def version_list(a):
 
 
 @anvil.server.callable(require_user=True)
-@tables.in_transaction
+@C.transaction
 def publish(agent_id, note="", seen="", accept=False):
     """seen = compare_versions()["mark"]: publish exactly what the owner looked at. accept=True: publish although test
     questions break (recorded in the audit trail)."""
@@ -105,7 +105,7 @@ def publish(agent_id, note="", seen="", accept=False):
 
 
 @anvil.server.callable(require_user=True)
-@tables.in_transaction
+@C.transaction
 def rollback(agent_id, number):
     a, me, role = Agents.load_agent(agent_id, need=("owner",))
     v = app_tables.versions.get(agent=a, number=number) if isinstance(number, (int, float)) else None

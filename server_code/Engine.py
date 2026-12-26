@@ -1,6 +1,6 @@
 """The agent's brain, in plain Python (no AI service, no key): it only ever says what an expert approved.
 
-    lang_of(text)                      "fr" or "en" (a guess from common words and accents)
+    lang_of(text)                      "fr" or "en" (a guess from common words and accents; `unsure` on a tie)
     tokens(text)                       lower-case words without accents or stop words (English + French)
     best_topic(question, topics)       (topic, score) of the approved topic that fits best, or (None, 0)
     refused(question, refuse_list)     the refused subject the question touches, or ""
@@ -48,12 +48,12 @@ def tokens(text):
     return [stem(w) for w in words(text) if w not in STOP and len(w) > 1]
 
 
-def lang_of(text):
+def lang_of(text, unsure="en"):
     raw = (text or "").lower()
     ws = words(text)
     fr = sum(1 for w in ws if w in FR_HINTS) + (2 if re.search(r"[éèêàçùâîôû]", raw) else 0)
     en = sum(1 for w in ws if w in EN_HINTS)
-    return "fr" if fr > en else "en"
+    return "fr" if fr > en else "en" if en > fr else unsure
 
 
 def is_greeting(text):

@@ -31,7 +31,7 @@
     await until(() => /^#agent\//.test(location.hash) && window.UI_READY && $('.ag-head'), 'own agent', 60000);
     const own = location.hash.split('/').slice(0, 2).join('/');
     const btn = (text) => $$('button').find((b) => b.offsetParent && b.textContent.trim() === text);
-    const dialog = () => $$('.modal').some((m) => m.offsetParent || m.classList.contains('in'));
+    const dialog = () => !!$('.te-actions, .pd, .na-dialog');
     const tab = async (name) => { $('.ag-tabs button[data-tab="' + name + '"]').click(); await sleep(900); };
     // five approved answers, a test set, a first version, then one more approved: the approval line is filled
     async function approve(i) {

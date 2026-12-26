@@ -59,9 +59,11 @@ class PublishDialog(PublishDialogTemplate):
                 r = anvil.server.call("rollback", self.agent_id, self.back_to)
             else:
                 r = anvil.server.call("publish", self.agent_id, self.note_box.text or "", self.mark, self.accept)
-        finally:
+        except Exception:
             self.publish_button.enabled = True
-        if not r.get("ok"):
+            raise
+        if not r.get("ok"):   # on success the button stays off while the dialog fades out
+            self.publish_button.enabled = True
             if r.get("stale") or r.get("tests"):
                 self._load()
             self._error(r.get("error"))

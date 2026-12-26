@@ -20,7 +20,7 @@ class TopicEditor(TopicEditorTemplate):
         d = page.data
         self.topic: dict = dict(topic or {})
         self.used: list = list(self.topic.get("used") or [])
-        self.changed = False
+        self.changed = self.closed = False
         a = d["agent"]
         self.can_edit = d["can_edit"]
         self.role = d["role"]
@@ -149,14 +149,24 @@ class TopicEditor(TopicEditorTemplate):
         self._draft("fr")
 
     # ---- actions
+    def _done(self, value=True):
+        """Close once: the dialog stays pressable while it fades out, so a double click must not act twice."""
+        if not self.closed:
+            self.closed = True
+            self.raise_event("x-close-alert", value=value)
+
     @handle("save_button", "click")
     def save_button_click(self, **event_args):
+        if self.closed:
+            return
         if self._save():
             state.toast("Saved", "ok")
-            self.raise_event("x-close-alert", value=True)
+            self._done()
 
     @handle("submit_button", "click")
     def submit_button_click(self, **event_args):
+        if self.closed:
+            return
         if not self._save():
             return
         r = anvil.server.call("submit_topic", self.topic["id"])
@@ -164,13 +174,19 @@ class TopicEditor(TopicEditorTemplate):
             self._error(r.get("error"))
             return
         state.toast("Sent to %s for review" % self.expert, "ok")
-        self.raise_event("x-close-alert", value=True)
+        self._done()
 
     @handle("approve_button", "click")
     def approve_button_click(self, **event_args):
-        if self.can_edit and not self._save():
+        if self.closed:
             return
-        r = anvil.server.call("review_topic", self.topic["id"], "approve", "", self.topic.get("fp"), self.months_dd.selected_value)
+        self.approve_button.enabled = False
+        try:
+            if self.can_edit and not self._save():
+                return
+            r = anvil.server.call("review_topic", self.topic["id"], "approve", "", self.topic.get("fp"), self.months_dd.selected_value)
+        finally:
+            self.approve_button.enabled = True
         if not r.get("ok"):
             self._error(r.get("error"))
             return
@@ -178,10 +194,12 @@ class TopicEditor(TopicEditorTemplate):
             state.toast("Your yes is recorded. Now it waits for %s." % r["waiting"], "ok")
         else:
             state.toast("Approved. New words go live with the next published version.", "ok")
-        self.raise_event("x-close-alert", value=True)
+        self._done()
 
     @handle("changes_button", "click")
     def changes_button_click(self, **event_args):
+        if self.closed:
+            return
         if not self.review_box.visible:
             self.review_box.visible = True
             state.focus(self.review_note)
@@ -192,7 +210,7 @@ class TopicEditor(TopicEditorTemplate):
             self._error(r.get("error"))
             return
         state.toast("Note sent, and the public agent stopped saying it" if r.get("stopped") else "Note sent", "ok")
-        self.raise_event("x-close-alert", value=True)
+        self._done()
 
     @handle("stop_button", "click")
     def stop_button_click(self, **event_args):
@@ -200,7 +218,7 @@ class TopicEditor(TopicEditorTemplate):
                    title="Stop saying this answer?", buttons=[("Cancel", False), ("Stop it now", True)], role="app-dialog"):
             if state.call("stop_answer", self.topic["id"]):
                 state.toast("Stopped. Visitors no longer hear it.", "ok")
-                self.raise_event("x-close-alert", value=True)
+                self._done()
 
     @handle("delete_button", "click")
     def delete_button_click(self, **event_args):
@@ -211,8 +229,8 @@ class TopicEditor(TopicEditorTemplate):
         how = alert(text, title="Delete this topic?", buttons=options, role="app-dialog")
         if how:
             if state.call("delete_topic", self.topic["id"], how == "stop"):
-                self.raise_event("x-close-alert", value=True)
+                self._done()
 
     @handle("close_button", "click")
     def close_button_click(self, **event_args):
-        self.raise_event("x-close-alert", value=self.changed)
+        self._done(self.changed)

@@ -48,24 +48,37 @@ demo content is three invented guides to Montréal restaurants; the studio works
     **When no approved answer fits**: "Say so and pass the question on" (default) or "Answer from approved material,
     then review" (gap answers: an AI model phrases a reply from the approved answers and sources only, the visitor
     sees "Not yet reviewed", and the question stays open in Topics with what was said).
+  - **The approval line** (2026-12-25, top of *Topics* and, with a labelled example, on the landing page): a 3D view
+    (`theme/assets/as-nd.js`, Components/Path) with one card per topic at the station where it really is (drafts, at the
+    gate, approved, live, paused) plus the sources and the unanswered questions. Every station is also a button that
+    filters the list. "Follow a question" sends a typed question down the line to what a visitor would hear.
   - *Topics*: every question + answer in both languages with its status (draft, in review, changes asked, approved),
     filter, the topic editor (EN | FR columns, "Draft from sources" per language naming the sources used, keywords,
     save, send for review, approve, ask for changes with a note, delete), and "Asked, not answered" (repeats grouped
     with a count) with "Make it a topic" / "Dismiss".
   - *Try it*: the chat answering from the topics approved right now (before publishing), and which topic matched.
+  - *Tests* (2026-12-25): questions the agent must get right (answered by this topic, declined, or "I don't know"). They
+    run against the live version and against what Publish would make live; a broken one stops the publish until the
+    owner presses "Publish anyway". Can be filled from what people really asked.
   - *Trust* (2026-11-20): **coverage** (share of public questions answered with a verdict: under 10% unanswered good,
     over 20% gaps; unanswered EN vs FR; topics missing French; approved but unpublished; waiting for the expert) and
     **unanswered themes** (open gaps clustered by shared words, most asked first, "Write a topic" resolves the whole
     theme); the **audit trail** (every create, edit, back-to-draft, send, approve, changes asked + note, delete, source
     added/removed, expert change, publish, rollback, offline; who and when; filter; Show all; Download CSV).
     The topic editor shows that topic's own history.
-  - *Publish*: live version + link (copy / open), publish a new version with a note, version history with one-click
-    "Make live" rollback, take offline.
+  - *Publish*: live version + link, publish (first shows what visitors will hear differently, word by word, and the
+    test result), version history with "Make live", "What changed between two versions", an approval report per version
+    (paid), the agent **on your own website** (paid; one script line, `theme/assets/as-widget.js`, only on the websites
+    listed), take offline.
 - **Review** (`#review`): the expert's queue, English and French side by side, approve or ask for changes in place.
 
 **Rules that keep the expert in charge**
 - Only approved topics reach the public agent, and only from a published version (a frozen snapshot).
-- Editing an approved answer sends it back to draft. Approval needs both languages.
+- Editing an approved answer sends it back to draft. Approval needs both languages, and it counts for the exact words
+  the approver was shown (a fingerprint; `server_code/Guard.py`, table `signoffs`).
+- Every public path (talk page, website widget, landing) goes through `Guard.speakable`: withdrawn answers, answers past
+  their "check again by" date and anything never approved stay silent, also after a rollback.
+- With a second approver, an answer needs both approvals. The second approver reads everything, can't edit or publish.
 - Once an expert is invited, only they can approve; with no expert the owner approves, marked "owner, no expert yet".
 - Experts edit and approve but can't publish or delete; viewers (demo agents) only look.
 - The live face only ever speaks what the server sends it: approved words, or (if the owner switched gap answers on)
@@ -80,6 +93,9 @@ words and a small stemmer, topic matching by weighted word overlap, refused-subj
 drafting by picking the source sentences that fit the question in the agent's tone.
 
 **Admin**: the template's overview (people, agents made by people, feedback), users, demo data on/off.
+
+**Paid part** (`server_code/lifetime_config.py`, off until a Stripe key is set): one complete agent is free; $149 once
+adds more agents, the website widget, a second approver and approval reports.
 
 ## Setting it up in Anvil (once)
 

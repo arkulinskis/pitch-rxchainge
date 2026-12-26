@@ -7,12 +7,15 @@ Rules every callable follows:
   - expected problems return C.fail("Message the user can read"); the page shows it
 """
 import datetime as dt
+import functools
+import threading
 import typing
 import re
 
 import anvil.server
 import anvil.users
 from anvil.tables import app_tables
+import anvil.tables as tables
 
 
 def now():
@@ -54,8 +57,26 @@ def me():
     return anvil.users.get_user()
 
 
+_tx = threading.local()
+
+
+def transaction(fn):
+    """tables.in_transaction, with the signed-in user looked up BEFORE it opens: get_user uses its own database
+    connection, and two people saving at once would otherwise each hold one while waiting for another."""
+    inner = tables.in_transaction(fn)
+
+    @functools.wraps(fn)
+    def run(*args, **kwargs):
+        _tx.user = anvil.users.get_user()
+        try:
+            return inner(*args, **kwargs)
+        finally:
+            _tx.user = None
+    return run
+
+
 def require_user():
-    u = anvil.users.get_user()
+    u = getattr(_tx, "user", None) or anvil.users.get_user()
     if u is None:
         raise anvil.server.PermissionDenied("Please sign in first.")
     return u

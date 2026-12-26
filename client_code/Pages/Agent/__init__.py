@@ -66,7 +66,9 @@ class Agent(AgentTemplate):
 
     def show_tab(self, name):
         self.tab = name if name in TABS else "overview"
-        router.replace("agent", self.agent_id, self.tab)
+        here, args = router.parse(window.location.hash)
+        if here == "agent" and args[:1] == [str(self.agent_id)]:   # a slow reload must not rewrite the address of the page they moved on to
+            router.replace("agent", self.agent_id, self.tab)
         for t in TABS:
             getattr(self, "t_" + t).classes["on"] = t == self.tab
             anvil.js.get_dom_node(getattr(self, "t_" + t)).setAttribute("aria-pressed", "true" if t == self.tab else "false")

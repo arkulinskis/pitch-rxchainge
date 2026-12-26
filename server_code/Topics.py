@@ -63,7 +63,7 @@ def _clear_first(t):
 
 
 @anvil.server.callable(require_user=True)
-@tables.in_transaction
+@C.transaction
 def save_topic(agent_id, topic_id, fields):
     """Create (topic_id None) or update a topic. Changing the words of an approved topic sends it back to draft."""
     if topic_id:
@@ -137,7 +137,7 @@ def submit_topic(topic_id):
 
 
 @anvil.server.callable(require_user=True)
-@tables.in_transaction
+@C.transaction
 def review_topic(topic_id, decision, note="", seen="", months=None):
     """Approve, or ask for changes with a note. The expert approves; with no expert invited, the owner does; with a
     second approver both must say yes to the same words. seen = topic["fp"] of the words the person read: if they
@@ -214,7 +214,7 @@ def _approve(a, t, me, role, fp, months):
 
 
 @anvil.server.callable(require_user=True)
-@tables.in_transaction
+@C.transaction
 def stop_answer(topic_id):
     """Stop the public agent from saying this topic's live words, now, without publishing. (A newer draft of the same
     topic is untouched.) The words can only come back when they are approved again."""

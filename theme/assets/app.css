@@ -1294,7 +1294,8 @@ anvil-dropzone { display: contents; }
 .rr-was .rr-cols { margin-bottom: 0; }
 .rr-go { align-items: center; flex-wrap: wrap; }
 .rr-months { display: inline-flex; align-items: center; gap: 8px; color: var(--c-muted); margin-right: auto; }
-.te-months { max-width: 280px; }
+.te-months { max-width: 340px; margin-top: 18px; }
+.ar { background: none; border: 0; border-top: 1px solid var(--rule); border-radius: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 
 @media (max-width: 760px) {
   .pl-stage { min-height: 300px; border-radius: 18px; }
@@ -1302,6 +1303,6 @@ anvil-dropzone { display: contents; }
   .pl-follow { align-items: stretch; flex-direction: column; }
   .dff, .chg, .pb-now, .pb-widget, .pb-compare, .ts-head, .ts-add { grid-template-columns: minmax(0, 1fr); }
   .pb-compare, .ts-add { justify-items: stretch; }
-  .ck { grid-template-columns: 1fr 1fr; } .ck-q { grid-column: 1 / -1; } .ck > .anvil-role-btn { grid-column: 1 / -1; justify-self: start; }
+  .ck { grid-template-columns: 1fr 1fr auto; } .ck-q { grid-column: 1 / -1; }
   .rr-cols, .te-cols { grid-template-columns: minmax(0, 1fr); }
 }

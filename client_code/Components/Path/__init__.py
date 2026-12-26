@@ -10,7 +10,7 @@ from ... import state
 STATIONS = [("sources", "Sources", "What the expert wrote down"), ("draft", "Drafts", "Written, not approved: nobody hears them"),
             ("review", "At the gate", "Waiting for an approver"), ("ready", "Approved", "Goes live with the next version"),
             ("live", "Live", "What visitors hear, word for word"), ("held", "Paused", "Withdrawn or past the check date"),
-            ("gaps", "Nobody knows yet", "Asked, and answered with an honest no")]
+            ("gaps", "No answer yet", "Asked, and answered with an honest no")]
 
 
 def told(r):
@@ -37,6 +37,7 @@ class Path(PathTemplate):
         self._agent, self._rides, self._sel = "", [], ""
         super().__init__(**properties)
         state.live(self.caption)
+        self.caption.visible = False
         self.station_panel.add_event_handler("x-station", self._station)
         self.ride_panel.add_event_handler("x-ask", self._ride_example)
 
@@ -100,7 +101,7 @@ class Path(PathTemplate):
 
     # ---- one question on its way
     def follow(self, r):
-        self.caption.text = told(r)
+        self.caption.text, self.caption.visible = told(r), True
         if self._scene:
             kind = r["kind"] if r["kind"] in ("answer", "held", "refused") else "unknown"
             if r["kind"] != "greeting":

@@ -22,7 +22,7 @@ from anvil.tables import app_tables
 import anvil.tables.query as q
 
 from . import common as C
-from . import Agents, Audit, DemoData, Guard, Lifetime, LiveFace, Talk
+from . import Agents, Audit, DemoData, Engine, Guard, Lifetime, LiveFace, Talk
 
 HOURLY = 300        # logged questions per agent and hour through the widget
 SIDES = ("right", "left")
@@ -158,7 +158,7 @@ def widget_ask(**kw):
     hour = C.now() - dt.timedelta(hours=1)
     if len(app_tables.asks.search(agent=a, mode="widget", created=q.greater_than(hour))) >= HOURLY:
         return _reply(429, {"ok": False, "error": "A lot of people are asking right now. Please try again a little later."})
-    lang = body.get("lang") if body.get("lang") in ("en", "fr") else ""
+    lang = Engine.lang_of(question, unsure="fr" if body.get("lang") == "fr" else "en")   # answer in the language they typed
     r = Talk.answer(question, lang, snap, snap.get("expert_name") or "", a["domain"] or "", a["live_version"] or 0)
     if r["kind"] in ("answer", "unknown", "held"):
         app_tables.asks.add_row(agent=a, question=question, lang=r["lang"], topic_id=r["topic_id"] or "", version=a["live_version"],

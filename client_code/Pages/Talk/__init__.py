@@ -21,6 +21,7 @@ class Talk(TalkTemplate):
         a = r["agent"]
         window.document.title = "Talk to %s · Agent Studio" % a["name"]
         anvil.js.get_dom_node(self.sr_title).textContent = "Talk to %s" % a["name"]
+        self.demo_note.visible = bool(a.get("demo"))
         self.chat.setup(a, slug, "live")
         if a.get("expert_name"):
             self.expert_line.text = "Knowledge from %s%s" % (a["expert_name"], (", " + a["expert_title"]) if a.get("expert_title") else "")

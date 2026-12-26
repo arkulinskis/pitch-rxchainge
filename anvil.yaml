@@ -282,53 +282,6 @@ db_schema:
     indexes: []
     server: full
     title: Audit trail
-  error_log:
-    client: none
-    columns:
-    - admin_ui:
-        order: 0
-        width: 200
-      name: when
-      type: datetime
-    - admin_ui:
-        order: 1
-        width: 120
-      name: source
-      type: string
-    - admin_ui:
-        order: 2
-        width: 160
-      name: kind
-      type: string
-    - admin_ui:
-        order: 3
-        width: 300
-      name: message
-      type: string
-    - admin_ui:
-        order: 4
-        width: 300
-      name: traceback
-      type: string
-    - admin_ui:
-        order: 5
-        width: 200
-      name: page
-      type: string
-    - admin_ui:
-        order: 6
-        width: 120
-      name: session
-      type: string
-    - admin_ui:
-        order: 7
-        width: 200
-      name: user
-      target: users
-      type: link_single
-    indexes: []
-    server: full
-    title: Error log
   checks:
     client: none
     columns:
@@ -381,6 +334,53 @@ db_schema:
     indexes: []
     server: full
     title: Test questions
+  error_log:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: when
+      type: datetime
+    - admin_ui:
+        order: 1
+        width: 120
+      name: source
+      type: string
+    - admin_ui:
+        order: 2
+        width: 160
+      name: kind
+      type: string
+    - admin_ui:
+        order: 3
+        width: 300
+      name: message
+      type: string
+    - admin_ui:
+        order: 4
+        width: 300
+      name: traceback
+      type: string
+    - admin_ui:
+        order: 5
+        width: 200
+      name: page
+      type: string
+    - admin_ui:
+        order: 6
+        width: 120
+      name: session
+      type: string
+    - admin_ui:
+        order: 7
+        width: 200
+      name: user
+      target: users
+      type: link_single
+    indexes: []
+    server: full
+    title: Error log
   feedback:
     client: none
     columns:
@@ -844,6 +844,7 @@ native_deps:
   head_html: |
     <link rel="stylesheet" href="_/theme/nd.css?v=5bbedab50d">
     <script defer src="_/theme/nd-stage.js?v=001b9dac4b"></script>
+    <script defer src="_/theme/as-nd.js"></script>
     <script src="_/theme/legal-kit.js?v=b1334c1842"></script>
     <!-- seo:start (APP_MAKER/seo: edit seo/apps/pitchrxchainge.json and run seo.py, not here) -->
     <link rel="canonical" href="https://agentstudio.arkvital.com/">
@@ -901,7 +902,7 @@ native_deps:
     <!-- Prepsto feedback panel: every "Submit feedback" link and button opens it (it is the only feedback channel). No floating button, no cookies, nothing loads until it is opened. Codes: APP_MAKER/prepsto-links.json -->
     <script src="https://prepsto.com/_/theme/widget.js" data-prepsto="strzmf4" data-button="false" data-label="Submit feedback" async></script>
     <link rel="stylesheet" href="_/theme/icons.css?v=10cde6d0ea">
-    <link rel="stylesheet" href="_/theme/app.css?v=5ba1770ee4">
+    <link rel="stylesheet" href="_/theme/app.css?v=94aa1bae36">
     <script src="_/theme/as-face.js?v=4322e29876"></script>
     <script src="_/theme/as-live.js?v=e956958937"></script>
     <script src="_/theme/app-kit.js?v=7da6cc005e"></script>

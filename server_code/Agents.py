@@ -216,7 +216,7 @@ def get_agent(agent_id):
                 "words": s["words"] or 0, "preview": (s["body"] or "")[:180], "created": C.iso(s["created"])}
                for s in app_tables.sources.search(tables.order_by("created", ascending=False), agent=a)]
     topics = [Topics.topic_dict(t) for t in app_tables.topics.search(tables.order_by("position"), agent=a)]
-    live = _mark_live(a, topics)
+    live = mark_live(a, topics)
     versions = Versions.version_list(a)
     gaps: list = []
     seen: dict = {}
@@ -234,13 +234,13 @@ def get_agent(agent_id):
     return {"agent": agent_full(a, role), "role": role, "can_edit": can_edit(role), "is_owner": role == "owner",
             "counts": n, "checklist": checklist(a, n), "sources": sources, "topics": topics, "versions": versions,
             "gaps": gaps, "asked": asked, "tones": TONES, "kinds": KINDS, "live": LiveFace.studio_view(),
-            "tools": _tools_catalog(), "silent": live, "ledger": Guard.ready(), "widget": Widget.settings_view(a, role)}
+            "tools": _tools_catalog(), "silent": live, "mine": len(app_tables.agents.search(owner=me)), "ledger": Guard.ready(), "widget": Widget.settings_view(a, role)}
 
 
-def _mark_live(a, topics):
+def mark_live(a, topics):
     """Each topic gets live = "same" (these words are what visitors hear), "older" (they hear earlier words),
-    "silent" (these words are in the live version, but withdrawn or past their date) or "" (not in it). Returns how
-    many answers of the live version are silent."""
+    "silent" (these words are in the live version, but withdrawn or past their date) or "" (not in it), and at = its
+    station on the approval line: draft, review, ready, live or held. Returns how many answers of the live version are silent."""
     from . import Compare
     snap = Guard.speakable(a, Compare.stored(a, a["live_version"])) if a["live_version"] else {"topics": [], "held": []}
     say = {x.get("id"): Guard.snap_fp(x) for x in snap["topics"]}
@@ -248,6 +248,14 @@ def _mark_live(a, topics):
     for t in topics:
         t["live"] = "silent" if t["id"] in quiet else "" if t["id"] not in say else "same" if say[t["id"]] == t["fp"] else "older"
         t["silent"] = quiet.get(t["id"], "")
+        if t["status"] in ("in_review", "second_review"):
+            t["at"] = "review"
+        elif t["status"] != "approved":
+            t["at"] = "draft"
+        elif t["due"] == "expired" or t["live"] == "silent":
+            t["at"] = "held"
+        else:
+            t["at"] = "live" if t["live"] == "same" else "ready"
     return len(quiet)
 
 

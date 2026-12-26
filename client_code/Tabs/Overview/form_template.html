@@ -1,6 +1,6 @@
 <div class="tb ov">
   <div class="ov-grid">
-    <div class="ui-card flat ov-main">
+    <div class="ov-main">
       <h2 class="tb-h">Identity</h2>
       <p class="muted tb-lead">Who the agent is and how it opens a conversation. English and French sit side by side: both go live together.</p>
       <div class="bi">
@@ -36,19 +36,25 @@
       </div>
     </div>
     <div class="ov-side">
-      <div class="ui-card flat">
+      <div>
         <h2 class="tb-h">Getting it live</h2>
         <div class="ov-bar" role="progressbar" aria-label="Steps done" anvil:name="bar_box"><i anvil:name="bar"></i></div>
         <anvil-component type="Label" name="progress_label" prop:role='["fine-print"]'></anvil-component>
         <anvil-component type="RepeatingPanel" name="steps_panel" prop:item_template="Agent_Studio.Items.CheckStep" prop:role='["ov-steps"]'></anvil-component>
       </div>
-      <div class="ui-card flat ov-expert">
-        <h2 class="tb-h">Expert</h2>
+      <div class="ov-expert">
+        <h2 class="tb-h">Who approves</h2>
         <anvil-component type="Label" name="expert_name" prop:role='["strong"]'></anvil-component>
         <anvil-component type="Label" name="expert_line" prop:role='["fine-print"]'></anvil-component>
         <anvil-component type="Button" name="expert_button" prop:text="Invite the expert" prop:role='["btn", "btn-sm", "ic-mail"]'></anvil-component>
+        <h3 class="ov-second-h">Second approver</h3>
+        <anvil-component type="Label" name="second_line" prop:role='["fine-print"]'></anvil-component>
+        <anvil-component type="Button" name="second_button" prop:text="Add a second approver" prop:role='["btn", "btn-sm", "ic-users"]'></anvil-component>
+        <label class="ui-field ov-months"><span>New approvals last <em>(after that the answer goes silent until somebody checks it again)</em></span>
+          <anvil-component type="DropDown" name="months_dd"></anvil-component>
+        </label>
       </div>
-      <div class="ui-card flat ov-stats">
+      <div class="ov-stats">
         <div><anvil-component type="Label" name="asked_num" prop:role='["stat-num"]'></anvil-component><span class="muted small">questions asked of the live agent</span></div>
         <div><anvil-component type="Label" name="gaps_num" prop:role='["stat-num"]'></anvil-component><span class="muted small">still unanswered</span></div>
       </div>

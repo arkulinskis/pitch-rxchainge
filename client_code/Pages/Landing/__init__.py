@@ -12,7 +12,7 @@ YT_HOWTO = "eZ1saME7odU"
 
 
 class Landing(LandingTemplate):
-    """#landing, the front page for visitors: the live demo face, how it works, the demo guides, features, FAQ.
+    """#landing, the front page for visitors: the live demo face, the approval line with a labelled example, the demo guides, features, FAQ.
     Static copy lives in the template; the guides come from get_landing (the live demo agents)."""
 
     def __init__(self, args=(), **properties):
@@ -22,7 +22,12 @@ class Landing(LandingTemplate):
         self.member_cta.visible = bool(me)
         if me:
             state.set_attr(self.band_link, "href", "#studio")
-        guides = anvil.server.call("get_landing")["guides"]
+        d = anvil.server.call("get_landing")
+        guides, example = d["guides"], d["example"]
+        self.line_sec.visible = bool(example)
+        if example:
+            anvil.js.get_dom_node(self.ex_name).textContent = example["name"]
+            self.path.setup(example, rides=example["rides"])
         self.guides_panel.items = guides
         self.hero_demo.setup(guides)
         self.hero_demo.visible = bool(guides)

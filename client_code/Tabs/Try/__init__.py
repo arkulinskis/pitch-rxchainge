@@ -3,7 +3,7 @@ from anvil import *
 from ._anvil_designer import TryTemplate
 from ... import router, state
 
-KIND = {"answer": "Matched an approved topic", "unknown": "No approved topic fits: logged as a gap",
+KIND = {"held": "The answer is on hold: its approval ended or was withdrawn", "answer": "Matched an approved topic", "unknown": "No approved topic fits: logged as a gap",
         "refused": "A refused subject: polite no", "greeting": "A greeting",
         "generated": "No approved topic fits: phrased from approved material, logged for review"}
 
@@ -38,3 +38,12 @@ class Try(TryTemplate):
             text += ": “%s”" % reply["question"]
         self.last_label.text = text
         self.last_label.visible = bool(text)
+        self._last = reply
+        self.test_button.visible = self.page.data["can_edit"] and reply.get("kind") in ("answer", "unknown", "refused") and bool(reply.get("asked"))
+
+    @handle("test_button", "click")
+    def test_button_click(self, **event_args):
+        r = self._last
+        if state.call("add_check", self.page.agent_id, r["asked"], r.get("lang") or "", r["kind"], r.get("topic_id") or ""):
+            self.test_button.visible = False
+            state.toast("Added to the test questions", "ok")

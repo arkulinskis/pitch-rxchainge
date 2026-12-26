@@ -4,10 +4,15 @@ import anvil.server
 from anvil.js import window
 
 from ._anvil_designer import AgentTemplate
-from ... import router, state
+from ... import lifetime, router, state
 
-TABS = ["overview", "look", "knowledge", "topics", "try", "trust", "publish"]
-ROLE_TEXT = {"expert": "You're the expert", "viewer": "Demo: look only", "admin": "Admin view"}
+TABS = ["overview", "look", "knowledge", "topics", "try", "tests", "trust", "publish"]
+ROLE_TEXT = {"expert": "You're the expert", "second": "You're the second approver", "viewer": "Demo: look only", "admin": "Admin view"}
+
+
+def may_add_agent(have):
+    """One complete agent is free; the next one shows the lifetime offer (the server checks the same)."""
+    return have < 1 or lifetime.gate("More than one agent", was_free=True)
 
 
 class Agent(AgentTemplate):
@@ -19,6 +24,7 @@ class Agent(AgentTemplate):
         self.agent_id = args[0] if args else ""
         self.tab = args[1] if len(args) > 1 and args[1] in TABS else "overview"
         self.data: dict = {}
+        self.station = ""       # the station chosen on the Topics tab, kept while the tab is redrawn
         self.missing.visible = False
         self.reload()
 
@@ -84,6 +90,9 @@ class Agent(AgentTemplate):
         if name == "try":
             from ...Tabs.Try import Try
             return Try(page=self)
+        if name == "tests":
+            from ...Tabs.Tests import Tests
+            return Tests(page=self)
         if name == "trust":
             from ...Tabs.Trust import Trust
             return Trust(page=self)
@@ -95,6 +104,8 @@ class Agent(AgentTemplate):
 
     @handle("copy_button", "click")
     def copy_button_click(self, **event_args):
+        if not may_add_agent(self.data.get("mine", 0)):
+            return
         r = state.call("copy_agent", self.agent_id)
         if r:
             state.toast("Your copy is ready. Its topics are drafts until your expert approves them.", "ok")

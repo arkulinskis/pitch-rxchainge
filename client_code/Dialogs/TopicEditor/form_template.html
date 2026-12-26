@@ -37,6 +37,13 @@
       <anvil-component type="Label" name="hist_empty" prop:role='["fine-print"]'></anvil-component>
     </div>
   </div>
+  <label class="ui-field te-months" anvil:name="months_box"><span>This approval lasts <em>(then the agent stops saying it until somebody checks it again)</em></span>
+    <anvil-component type="DropDown" name="months_dd"></anvil-component>
+  </label>
+  <div class="te-stop" anvil:name="stop_box">
+    <anvil-component type="Label" name="stop_line" prop:role='["fine-print"]'></anvil-component>
+    <anvil-component type="Button" name="stop_button" prop:text="Stop saying it now" prop:role='["btn", "btn-danger", "btn-sm"]'></anvil-component>
+  </div>
   <div class="te-review" anvil:name="review_box">
     <label class="ui-field"><span>What should change?</span>
       <anvil-component type="TextArea" name="review_note" prop:height="70" prop:placeholder="Say what to fix, so the writer knows"></anvil-component>

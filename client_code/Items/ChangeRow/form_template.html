@@ -1,0 +1,7 @@
+<div class="chg">
+  <anvil-component type="Label" name="kind" prop:role='["badge"]'></anvil-component>
+  <div class="chg-body">
+    <anvil-component type="Label" name="title" prop:role='["strong"]' bind:text="self.item['title']"></anvil-component>
+    <anvil-component type="RepeatingPanel" name="field_panel" prop:item_template="Agent_Studio.Items.DiffField" prop:role='["chg-fields"]'></anvil-component>
+  </div>
+</div>

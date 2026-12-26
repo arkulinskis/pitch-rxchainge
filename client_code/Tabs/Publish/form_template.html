@@ -1,7 +1,7 @@
 <div class="tb pb">
-  <div class="pb-live ui-card flat" anvil:name="live_card">
-    <div class="grow">
-      <anvil-component type="Label" name="live_title" prop:role='["card-title"]'></anvil-component>
+  <section class="pb-now">
+    <div class="pb-state">
+      <anvil-component type="Label" name="live_title" prop:role='["pb-title"]'></anvil-component>
       <anvil-component type="Label" name="live_line" prop:role='["fine-print"]'></anvil-component>
       <div class="pb-link" anvil:name="link_row">
         <anvil-component type="TextBox" name="link_box" prop:role='["pb-link-box"]'></anvil-component>
@@ -9,23 +9,52 @@
         <a class="ui-btn" anvil:name="open_link" target="_blank" rel="noopener"><i class="ic ic-external"></i>Open</a>
       </div>
     </div>
-  </div>
-
-  <div class="pb-next ui-card flat" anvil:name="next_card">
-    <div class="grow">
-      <h2 class="tb-h">Publish a new version</h2>
+    <div class="pb-next" anvil:name="next_card">
       <anvil-component type="Label" name="next_line" prop:role='["pb-next-line"]'></anvil-component>
+      <anvil-component type="Button" name="publish_button" prop:text="See what changes, then publish" prop:role='["btn", "btn-primary", "btn-lg", "ic-globe"]'></anvil-component>
     </div>
-    <anvil-component type="Button" name="publish_button" prop:text="Publish" prop:role='["btn", "btn-primary", "btn-lg", "ic-globe"]'></anvil-component>
-  </div>
+  </section>
 
-  <h2 class="tb-h pb-h">Versions</h2>
-  <p class="muted tb-lead">Every publish is kept. Something wrong with the latest? Make an earlier version live again in one click: nothing is deleted.</p>
-  <anvil-component type="RepeatingPanel" name="ver_panel" prop:item_template="Agent_Studio.Items.VersionRow" prop:role='["pb-list"]'></anvil-component>
-  <div class="ui-empty" anvil:name="no_versions">
-    <i class="ic ic-globe"></i>
-    <h3>Not published yet</h3>
-    <p>Approve a few topics, then publish: the public page only ever answers from a published version.</p>
-  </div>
-  <anvil-component type="Button" name="unpublish_button" prop:text="Take it offline" prop:role='["btn", "btn-danger", "btn-sm"]'></anvil-component>
+  <section class="pb-sec">
+    <h2 class="tb-h">Versions</h2>
+    <p class="muted tb-lead">Every publish is kept. Something wrong with the latest? Make an earlier one live again: nothing is deleted, and answers that were withdrawn since stay silent.</p>
+    <anvil-component type="RepeatingPanel" name="ver_panel" prop:item_template="Agent_Studio.Items.VersionRow" prop:role='["pb-list"]'></anvil-component>
+    <p class="muted" anvil:name="no_versions">Not published yet. Approve a few topics, then publish: the public page only ever answers from a published version.</p>
+  </section>
+
+  <section class="pb-sec" anvil:name="compare_sec">
+    <h2 class="tb-h">What changed between two versions</h2>
+    <div class="pb-compare">
+      <label class="ui-field"><span>From</span><anvil-component type="DropDown" name="old_dd"></anvil-component></label>
+      <label class="ui-field"><span>To</span><anvil-component type="DropDown" name="new_dd"></anvil-component></label>
+      <anvil-component type="Button" name="compare_button" prop:text="Compare" prop:role='["btn"]'></anvil-component>
+    </div>
+    <anvil-component type="Agent_Studio.Components.Changes" name="changes"></anvil-component>
+  </section>
+
+  <section class="pb-sec pb-widget" anvil:name="widget_sec">
+    <div>
+      <h2 class="tb-h">On your own website</h2>
+      <p class="muted tb-lead">One line of code adds a small button to your pages. Nothing else loads until somebody opens it, and it says exactly what the live version may say.</p>
+      <a class="pb-preview" anvil:name="preview_link" target="_blank" rel="noopener">See it on a made-up website<i class="ic ic-external"></i></a>
+    </div>
+    <div class="pb-form">
+      <anvil-component type="CheckBox" name="w_on" prop:text="Show this agent on my website"></anvil-component>
+      <label class="ui-field"><span>Websites that may show it <em>(one per line)</em></span>
+        <anvil-component type="TextArea" name="w_sites" prop:height="74" prop:placeholder="example.com"></anvil-component>
+      </label>
+      <div class="bi">
+        <label class="ui-field"><span>Corner</span><anvil-component type="DropDown" name="w_side"></anvil-component></label>
+        <label class="ui-field"><span>Button text <em>(empty: Ask and the agent's name)</em></span><anvil-component type="TextBox" name="w_label" prop:placeholder="Ask our guide"></anvil-component></label>
+      </div>
+      <div class="pb-code" anvil:name="code_box">
+        <label class="ui-field"><span>Paste this before the end of the page's body</span>
+          <anvil-component type="TextArea" name="w_code" prop:height="86" prop:role='["code"]'></anvil-component>
+        </label>
+        <anvil-component type="Button" name="w_copy" prop:text="Copy the code" prop:role='["btn", "btn-sm", "ic-copy"]'></anvil-component>
+      </div>
+      <anvil-component type="Button" name="w_save" prop:text="Save" prop:role='["btn", "btn-primary"]'></anvil-component>
+    </div>
+  </section>
+  <anvil-component type="Button" name="unpublish_button" prop:text="Take the agent offline" prop:role='["btn", "btn-danger", "btn-sm"]'></anvil-component>
 </div>

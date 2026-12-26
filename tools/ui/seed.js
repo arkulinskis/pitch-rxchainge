@@ -29,7 +29,28 @@
     type($('.na-dialog input'), 'Maximilienne-Antoinette Guide Gourmand');
     Array.from(document.querySelectorAll('.na-dialog button')).find((b) => /Create agent/.test(b.textContent)).click();
     await until(() => /^#agent\//.test(location.hash) && window.UI_READY && $('.ag-head'), 'own agent', 60000);
-    window.SEED = { studio: '#studio', demo: demo, agent: location.hash.split('/').slice(0, 2).join('/') };
+    const own = location.hash.split('/').slice(0, 2).join('/');
+    const btn = (text) => $$('button').find((b) => b.offsetParent && b.textContent.trim() === text);
+    const dialog = () => $$('.modal').some((m) => m.offsetParent || m.classList.contains('in'));
+    const tab = async (name) => { $('.ag-tabs button[data-tab="' + name + '"]').click(); await sleep(900); };
+    // five approved answers, a test set, a first version, then one more approved: the approval line is filled
+    async function approve(i) {
+      await until(() => $$('.tr').length > i && !dialog(), 'topic rows');
+      $$('.tr')[i].click();
+      await until(() => btn('Approve (as owner)'), 'approve button'); btn('Approve (as owner)').click();
+      await until(() => !dialog(), 'topic saved'); await sleep(900);
+    }
+    await tab('topics');
+    for (let i = 0; i < 5; i++) await approve(i);
+    await tab('tests');
+    await until(() => btn('Fill it for me'), 'test set'); btn('Fill it for me').click();
+    await until(() => $$('.ck').length > 3, 'tests filled');
+    await tab('publish');
+    await until(() => btn('See what changes, then publish'), 'publish tab'); btn('See what changes, then publish').click();
+    await until(() => btn('Publish now') || btn('Publish anyway'), 'publish dialog', 40000); (btn('Publish now') || btn('Publish anyway')).click();
+    await until(() => !dialog() && $('.vr'), 'published', 40000);
+    await tab('topics'); await approve(5);
+    window.SEED = { studio: '#studio', demo: demo, agent: own, topics: own + '/topics', tests: own + '/tests', publish: own + '/publish', trust: own + '/trust', demo_topics: demo.split('/').slice(0, 2).join('/') + '/topics' };
     return window.SEED;
   } catch (e) {
     return { error: String(e && e.message || e) };

@@ -11,7 +11,7 @@ from anvil.tables import app_tables
 import anvil.tables as tables
 
 from . import common as C
-from . import Agents, DemoData, Engine, Guard, LiveFace, Versions
+from . import Agents, DemoData, Engine, Guard, LiveFace, Topics, Versions
 
 LINES = {
     "en": {"refuse": "That's outside what I'm allowed to talk about ({s}). Please ask the people who can help with it directly.",
@@ -46,7 +46,7 @@ def public_view(a, snap, st=None):
             "tagline_fr": snap.get("tagline_fr") or "", "greeting_en": snap.get("greeting_en") or "",
             "greeting_fr": snap.get("greeting_fr") or "", "face": _face(a, snap),
             "expert_name": snap.get("expert_name") or "", "expert_title": snap.get("expert_title") or "",
-            "version": a["live_version"] or 0, "domain": a["domain"] or "",
+            "version": a["live_version"] or 0, "demo": bool(a["is_demo"]), "domain": a["domain"] or "",
             "suggest_en": [t["question_en"] for t in tops if t.get("question_en")][:6],
             "suggest_fr": [t["question_fr"] for t in tops if t.get("question_fr")][:6], "topics": len(tops),
             "live": LiveFace.view(a["face"], st)}
@@ -85,7 +85,27 @@ def get_landing():
                             "a_fr": t["answer_fr"], "by": t.get("approved_by") or ""}
                            for t in (snap.get("topics") or [])[:3]]
         out.append(view)
-    return {"guides": out}
+    return {"guides": out, "example": example(app_tables.agents.get(slug=out[0]["slug"])) if out else None}
+
+
+def example(a):
+    """The landing page's labelled example: where the topics of one demo agent stand (positions only, never the words of a
+    draft) and three questions with what a visitor would hear."""
+    topics = [Topics.topic_dict(t) for t in app_tables.topics.search(tables.order_by("position"), agent=a)]
+    Agents.mark_live(a, topics)
+    snap = live_snapshot(a) or {}
+    ids = {t["id"]: str(i) for i, t in enumerate(topics)}
+    tries = [(t["question_en"], "answer") for t in (snap.get("topics") or [])[:1]]
+    tries += [("Can you help me with %s?" % s, "refused") for s in (snap.get("refuse") or [])[:1]] + [("What is the wifi password?", "unknown")]
+    rides = []
+    for question, want in tries:
+        r = answer(question, "en", snap, snap.get("expert_name") or "", a["domain"] or "", a["live_version"])
+        if r["kind"] == want:
+            rides.append({"q": question, "kind": want, "topic_id": ids.get(r["topic_id"], ""), "question": r.get("question") or "",
+                          "text": r["text"], "by": r["by"]})
+    return {"key": a["slug"], "name": snap.get("name") or a["name"], "sources": len(app_tables.sources.search(agent=a)),
+            "gaps": len(app_tables.asks.search(agent=a, answered=False, resolved=False)), "second": False, "face": _face(a, snap),
+            "cards": [{"id": ids[t["id"]], "at": t["at"]} for t in topics], "rides": rides}
 
 
 def strength(score):

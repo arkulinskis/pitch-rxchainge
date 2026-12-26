@@ -5,7 +5,7 @@ from ... import router, state
 
 
 class AgentCard(AgentCardTemplate):
-    """An agent in the studio grid. item = agent_card() from the server. The whole card links to its editor."""
+    """An agent in the studio list. item = agent_card() from the server. The whole card links to its editor."""
 
     def __init__(self, **properties):
         super().__init__(**properties)
@@ -19,9 +19,13 @@ class AgentCard(AgentCardTemplate):
         n = a["counts"]
         bits = ["%d of %d approved" % (n["approved"], n["total"])]
         if n["in_review"]:
-            bits.append("%d to review" % n["in_review"])
+            bits.append("%d waiting for the expert" % n["in_review"])
+        if n["second_review"]:
+            bits.append("%d waiting for the second approver" % n["second_review"])
+        if n["due"]:
+            bits.append("%d to check again" % n["due"])
         if n["gaps"]:
             bits.append(state.plural(n["gaps"], "unanswered question"))
-        if a["role"] == "expert":
+        if a["role"] in ("expert", "second"):
             bits.insert(0, "You review")
         self.meta.text = " · ".join(bits)

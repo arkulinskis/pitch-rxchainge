@@ -1,0 +1,15 @@
+---
+custom_component: true
+help_text: "What changed between two versions, with the test result: show(compare_versions() result)."
+toolbox_item:
+  group: Agent Studio
+  title: Version changes
+---
+<div class="cgs">
+  <div class="cgs-tests" anvil:name="tests_box">
+    <anvil-component type="Label" name="tests_line" prop:role='["cgs-line"]'></anvil-component>
+    <anvil-component type="RepeatingPanel" name="broken_panel" prop:item_template="Agent_Studio.Items.Line" prop:role='["cgs-broken"]'></anvil-component>
+  </div>
+  <anvil-component type="Label" name="summary" prop:role='["strong"]'></anvil-component>
+  <anvil-component type="RepeatingPanel" name="change_panel" prop:item_template="Agent_Studio.Items.ChangeRow" prop:role='["cgs-list"]'></anvil-component>
+</div>

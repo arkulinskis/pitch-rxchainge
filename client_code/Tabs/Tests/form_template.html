@@ -1,0 +1,24 @@
+<div class="tb ts">
+  <div class="ts-head">
+    <div>
+      <h2 class="tb-h">Test questions</h2>
+      <p class="muted tb-lead">Questions your agent must always get right. They run against the live version and against what you would publish now, so an edit to one answer can't quietly break another. Publishing stops when one breaks.</p>
+    </div>
+    <div class="ts-score" anvil:name="score_box">
+      <div><anvil-component type="Label" name="live_num" prop:role='["ts-num"]'></anvil-component><span>right on the live version</span></div>
+      <div><anvil-component type="Label" name="next_num" prop:role='["ts-num"]'></anvil-component><span>right if you publish now</span></div>
+    </div>
+  </div>
+  <anvil-component type="Label" name="not_ready" prop:role='["msg-note"]' prop:text="The test set needs the app's latest database update. Until it is accepted, everything else works as before."></anvil-component>
+  <div class="ts-add" anvil:name="add_box">
+    <label class="ui-field ts-q"><span>Question</span><anvil-component type="TextBox" name="q_box" prop:placeholder="What a visitor would type"></anvil-component></label>
+    <label class="ui-field"><span>What should happen</span><anvil-component type="DropDown" name="expect_dd"></anvil-component></label>
+    <label class="ui-field" anvil:name="topic_field"><span>Answered by</span><anvil-component type="DropDown" name="topic_dd"></anvil-component></label>
+    <anvil-component type="Button" name="add_button" prop:text="Add" prop:role='["btn", "ic-plus"]'></anvil-component>
+  </div>
+  <div class="ts-fill" anvil:name="fill_box">
+    <anvil-component type="Button" name="fill_button" prop:text="Fill it for me" prop:role='["btn", "btn-primary", "ic-wand"]'></anvil-component>
+    <anvil-component type="Label" name="fill_line" prop:role='["fine-print"]'></anvil-component>
+  </div>
+  <anvil-component type="RepeatingPanel" name="check_panel" prop:item_template="Agent_Studio.Items.CheckRow" prop:role='["ts-list"]'></anvil-component>
+</div>

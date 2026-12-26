@@ -24,11 +24,14 @@ class Studio(StudioTemplate):
         self.review_sec.visible = bool(d["review"])
         self.demo_panel.items = d["demo"]
         self.demo_sec.visible = bool(d["demo"])
-        n = len(d["mine"])
+        n = self._mine = len(d["mine"])
         live = len([a for a in d["mine"] if a["status"] == "live"])
         self.sub.text = ("%s, %d live" % (state.plural(n, "agent"), live)) if n else "Turn what an expert knows into a face people can talk to."
 
     def _new(self, template_key=""):
+        from ..Agent import may_add_agent
+        if not may_add_agent(self._mine):
+            return
         from ...Dialogs.NewAgent import NewAgent
         r = alert(NewAgent(templates=self._templates, chosen=template_key), buttons=[], role="app-dialog", large=True)
         if r:

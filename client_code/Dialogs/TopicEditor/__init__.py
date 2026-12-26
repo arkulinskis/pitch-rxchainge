@@ -6,7 +6,8 @@ from ._anvil_designer import TopicEditorTemplate
 from ... import state
 
 STATUS = {"draft": ("Draft", "badge-warn"), "in_review": ("In review", "badge-brand"),
-          "changes": ("Changes asked", "badge-bad"), "approved": ("Approved", "badge-good")}
+          "changes": ("Changes asked", "badge-bad"), "approved": ("Approved", "badge-good"), "second_review": ("Second approval", "badge-brand")}
+MONTHS = [("No end date", 0), ("1 month", 1), ("3 months", 3), ("6 months", 6), ("12 months", 12)]
 
 
 class TopicEditor(TopicEditorTemplate):
@@ -22,7 +23,11 @@ class TopicEditor(TopicEditorTemplate):
         self.changed = False
         a = d["agent"]
         self.can_edit = d["can_edit"]
-        self.can_approve = d["role"] == "expert" or (d["role"] == "owner" and not a["has_expert"])
+        self.role = d["role"]
+        self.can_approve = self.role in ("expert", "second") or (self.role == "owner" and not a["has_expert"])
+        self.months_dd.items = MONTHS
+        self.months_dd.selected_value = (self.topic.get("months") or 0) if self.role == "second" else a["review_months"]
+        self.second = a["second_name"] if a["has_second"] else ""
         self.expert = a["expert_name"] if a["has_expert"] else ""
         t = self.topic
         self.q_en.text = t.get("question_en") or ""
@@ -35,8 +40,9 @@ class TopicEditor(TopicEditorTemplate):
                 self.q_fr.text = prefill
             else:
                 self.q_en.text = prefill
-        for box in (self.q_en, self.q_fr, self.a_en, self.a_fr, self.kw_box, self.review_note):
+        for box in (self.q_en, self.q_fr, self.a_en, self.a_fr, self.kw_box):
             box.enabled = self.can_edit
+        state.set_control_attr(self.months_dd, "aria-label", "How long this approval lasts")
         state.set_control_attr(self.kw_box, "aria-label", "Keywords")
         self.hist_box.visible = bool(self.topic.get("id"))
         self.hist_body.visible = False
@@ -53,7 +59,15 @@ class TopicEditor(TopicEditorTemplate):
         if st == "changes" and t.get("review_note"):
             self.note.text, self.note.visible = "Changes asked: " + t["review_note"], True
         elif st == "approved":
-            self.note.text, self.note.visible = "Approved by %s. Editing the words sends it back to draft." % t.get("approved_by"), True
+            text = "Approved by %s. Editing the words sends it back to draft." % t.get("approved_by")
+            if t.get("due") == "expired":
+                text = "The check date was %s, so nobody hears this answer. Still true? Approve it again." % state.short_date(t.get("review_by"))
+            elif t.get("due") == "soon":
+                text = "To be checked again by %s. Still true? Approve it again." % state.short_date(t.get("review_by"))
+            self.note.text, self.note.visible = text, True
+        elif st == "second_review":
+            self.note.text, self.note.visible = "%s said yes. It goes live after %s approves the same words." % (
+                t.get("first_by"), self.second or "the second approver"), True
         elif st == "in_review":
             self.note.text, self.note.visible = "Waiting for %s to approve." % (self.expert or "approval"), True
         else:
@@ -65,15 +79,22 @@ class TopicEditor(TopicEditorTemplate):
         self.save_button.visible = e
         self.delete_button.visible = e and bool(t.get("id"))
         self.submit_button.visible = e and st in ("draft", "changes") and bool(self.expert)
-        self.approve_button.visible = e and self.can_approve and st != "approved"
-        self.changes_button.visible = e and self.can_approve and bool(self.expert) and st in ("in_review", "approved")
+        turn = st == "second_review" if self.role == "second" else (st != "second_review" and (st != "approved" or bool(t.get("due"))))
+        self.approve_button.visible = self.can_approve and turn
+        self.approve_button.text = "Still true, approve again" if st == "approved" else "Approve"
+        self.months_box.visible = self.approve_button.visible and self.page.data["ledger"]
+        self.changes_button.visible = self.can_approve and bool(self.expert) and (st in ("approved", "second_review") or (
+            st == "in_review" and self.role != "second"))
+        self.stop_box.visible = (e or self.role == "second") and t.get("live") in ("same", "older")
+        self.stop_line.text = ("Visitors hear these words now." if t.get("live") == "same" else
+                               "Visitors still hear the earlier approved words, not this draft.")
         self.review_box.visible = False
-        if not self.expert and self.can_approve:
+        if not self.expert and self.can_approve and st != "approved":
             self.approve_button.text = "Approve (as owner)"
 
     def _fields(self):
         return {"question_en": self.q_en.text, "question_fr": self.q_fr.text, "answer_en": self.a_en.text,
-                "answer_fr": self.a_fr.text, "keywords": self.kw_box.text, "used": self.used}
+                "answer_fr": self.a_fr.text, "keywords": self.kw_box.text, "used": self.used, "base": self.topic.get("fp") or ""}
 
     def _error(self, text):
         self.message.text, self.message.visible = text, bool(text)
@@ -84,7 +105,7 @@ class TopicEditor(TopicEditorTemplate):
             self._error(r.get("error"))
             return False
         self._error("")
-        self.topic = r["topic"]
+        self.topic = dict(r["topic"], live=self.topic.get("live") or "")
         self.changed = True
         return True
 
@@ -147,13 +168,16 @@ class TopicEditor(TopicEditorTemplate):
 
     @handle("approve_button", "click")
     def approve_button_click(self, **event_args):
-        if not self._save():
+        if self.can_edit and not self._save():
             return
-        r = anvil.server.call("review_topic", self.topic["id"], "approve", "")
+        r = anvil.server.call("review_topic", self.topic["id"], "approve", "", self.topic.get("fp"), self.months_dd.selected_value)
         if not r.get("ok"):
             self._error(r.get("error"))
             return
-        state.toast("Approved. It goes live with the next published version.", "ok")
+        if r.get("waiting"):
+            state.toast("Your yes is recorded. Now it waits for %s." % r["waiting"], "ok")
+        else:
+            state.toast("Approved. New words go live with the next published version.", "ok")
         self.raise_event("x-close-alert", value=True)
 
     @handle("changes_button", "click")
@@ -163,18 +187,30 @@ class TopicEditor(TopicEditorTemplate):
             state.focus(self.review_note)
             self.changes_button.text = "Send the note"
             return
-        r = anvil.server.call("review_topic", self.topic["id"], "changes", self.review_note.text or "")
+        r = anvil.server.call("review_topic", self.topic["id"], "changes", self.review_note.text or "", self.topic.get("fp"))
         if not r.get("ok"):
             self._error(r.get("error"))
             return
-        state.toast("Note sent", "ok")
+        state.toast("Note sent, and the public agent stopped saying it" if r.get("stopped") else "Note sent", "ok")
         self.raise_event("x-close-alert", value=True)
+
+    @handle("stop_button", "click")
+    def stop_button_click(self, **event_args):
+        if confirm("The public page and your website stop saying it right away. It comes back only when somebody approves the words again.",
+                   title="Stop saying this answer?", buttons=[("Cancel", False), ("Stop it now", True)], role="app-dialog"):
+            if state.call("stop_answer", self.topic["id"]):
+                state.toast("Stopped. Visitors no longer hear it.", "ok")
+                self.raise_event("x-close-alert", value=True)
 
     @handle("delete_button", "click")
     def delete_button_click(self, **event_args):
-        if confirm("The live agent keeps answering it until you publish again.", title="Delete this topic?",
-                   buttons=[("Cancel", False), ("Delete", True)], role="app-dialog"):
-            if state.call("delete_topic", self.topic["id"]):
+        live = self.topic.get("live") in ("same", "older")
+        options = [("Cancel", ""), ("Delete", "keep")] + ([("Delete and stop it now", "stop")] if live else [])
+        text = ("Visitors hear this answer now. Delete it and the live version keeps it until you publish again, or stop it right away."
+                if live else "The topic and its two answers go. The audit trail keeps a line about it.")
+        how = alert(text, title="Delete this topic?", buttons=options, role="app-dialog")
+        if how:
+            if state.call("delete_topic", self.topic["id"], how == "stop"):
                 self.raise_event("x-close-alert", value=True)
 
     @handle("close_button", "click")

@@ -16,6 +16,7 @@ import json
 import re
 import urllib.parse
 
+import anvil
 import anvil.server
 from anvil.tables import app_tables
 import anvil.tables.query as q
@@ -56,7 +57,8 @@ def save_widget(agent_id, fields):
     on = bool(f.get("on"))
     if on and not Lifetime.unlocked(me):
         return dict(C.fail("The website widget comes with lifetime access."), lifetime=True)
-    raw = [x for x in (f.get("sites") if isinstance(f.get("sites"), list) else []) if C.text(x, 200)]
+    given = f.get("sites")
+    raw = [x for x in given if C.text(x, 200)] if isinstance(given, list) else []
     sites = [site_of(x) for x in raw]
     if "" in sites:
         return C.fail("“%s” isn't a website address. Write it like example.com." % C.text(raw[sites.index("")], 60))
@@ -142,7 +144,7 @@ def widget_agent(slug="", **kw):
 def widget_ask(**kw):
     try:
         raw = anvil.server.request.body
-        raw = raw.get_bytes() if hasattr(raw, "get_bytes") else raw
+        raw = raw.get_bytes() if isinstance(raw, anvil.Media) else raw
         body = json.loads(raw or b"{}")
         assert isinstance(body, dict)
     except Exception:

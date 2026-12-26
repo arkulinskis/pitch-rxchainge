@@ -18,6 +18,7 @@ T: dict = {
            "gen_rev": "Review", "gen_rev_v": "Not reviewed yet. It is logged for %s, who can turn it into an approved answer",
            "gen_never": "Approved answers are always used first, word for word.",
            "gen_open_v": "No approved topic fits closely enough, so an AI model answered. It may use the sources, tools and general knowledge",
+           "held": "Why it's paused", "held_v": "An answer exists, but its approval ended or was withdrawn. It isn't repeated until somebody approves it again",
            "tools": "Checked"},
     "fr": {"btn": "Pourquoi cette réponse?", "hide": "Masquer les détails", "topic": "Sujet reconnu",
            "by": "Approuvé par", "ver": "Répond à partir de", "vnum": "Version publiée %d",
@@ -33,6 +34,7 @@ T: dict = {
            "gen_rev": "Révision", "gen_rev_v": "Pas encore révisé. C'est transmis à %s, qui peut en faire une réponse approuvée",
            "gen_never": "Les réponses approuvées passent toujours en premier, mot pour mot.",
            "gen_open_v": "Aucun sujet approuvé ne correspond assez : un modèle d'IA a répondu. Il peut utiliser les sources, des outils et ses connaissances générales",
+           "held": "Pourquoi une pause", "held_v": "Une réponse existe, mais son approbation a pris fin ou a été retirée. Elle n'est pas répétée avant une nouvelle approbation",
            "tools": "Vérifié"},
 }
 
@@ -69,6 +71,8 @@ def receipt(why, lang):
     elif k == "unknown":
         lines = [(L["why_none"], L["why_none_v"]), (L["next"], L["next_v"] % (why.get("expert") or L["next_team"])),
                  (L["ver"], ver)]
+    elif k == "held":
+        lines = [(L["held"], L["held_v"]), (L["next"], L["next_v"] % (why.get("expert") or L["next_team"])), (L["ver"], ver)]
     elif k == "generated":
         lines = [(L["gen"], L["gen_open_v"] if why.get("mode") == "open" else L["gen_v"]),
                  (L["tools"], " · ".join(why.get("tools") or [])),
@@ -87,7 +91,7 @@ class Message(MessageTemplate):
         it = self.item
         self.bubble.classes["me"] = it["who"] == "me"
         self.bubble.classes["agent"] = it["who"] != "me"
-        self.bubble.classes["soft"] = it.get("kind") in ("unknown", "refused", "error")
+        self.bubble.classes["soft"] = it.get("kind") in ("unknown", "refused", "held", "error")
         self.bubble.classes["gen"] = it.get("kind") == "generated"
         self.bubble.classes["pending"] = it.get("kind") == "pending"
         self.lang = it.get("lang") or "en"

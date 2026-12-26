@@ -285,7 +285,7 @@ class Chat(ChatTemplate):
             return
         self._say_note("note_live")
         self._msgs.append({"who": "me", "text": r["heard"], "by": ""})
-        self._reply(r["reply"])
+        self._reply(r["reply"], r["heard"])
 
     # ---- asking
     def _suggested(self, text, **event_args):
@@ -348,9 +348,9 @@ class Chat(ChatTemplate):
             self.msg_panel.items = self._msgs
             self._scroll()
         else:
-            self._reply(r["reply"])
+            self._reply(r["reply"], q)
 
-    def _reply(self, rep):
+    def _reply(self, rep, question=""):
         """Show a reply, and have a face say it: the live video already is (the server asked the studio PC), else
         the drawn face lip-syncs it (and reads it aloud with Voice on)."""
         if rep.get("kind") == "pending":
@@ -369,7 +369,7 @@ class Chat(ChatTemplate):
             self.face.say(rep["text"], rep.get("lang") or self._lang, self._voice)
         self.msg_panel.items = self._msgs
         self._scroll()
-        self.raise_event("asked", reply=rep)
+        self.raise_event("asked", reply=dict(rep, asked=question))
 
     MORE_TRIES = 8          # each talk_more call waits up to ~18 s on the studio PC: about 2 minutes in all
 

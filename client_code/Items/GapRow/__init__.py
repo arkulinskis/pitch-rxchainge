@@ -10,7 +10,7 @@ class GapRow(GapRowTemplate):
     def __init__(self, **properties):
         super().__init__(**properties)
         it = self.item
-        where = "in Try it" if it["mode"] == "preview" else "on the public page"
+        where = {"preview": "in Try it", "widget": "on the website"}.get(it["mode"], "on the public page")
         times = ("asked %d times · " % it["count"]) if it.get("count", 1) > 1 else ""
         self.meta.text = "%s%s, %s · last %s" % (times.capitalize(), "French" if it["lang"] == "fr" else "English", where,
                                                  state.ago(it["when"]))

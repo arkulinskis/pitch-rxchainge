@@ -48,6 +48,7 @@ class Trust(TrustTemplate):
         self.s_missing_fr.text = str(c["missing_fr"])
         self.s_unpub.text = str(c["unpublished"])
         self.s_wait.text = str(c["waiting"])
+        self.s_due.text = str(c["due"])
         can = self.data["can_edit"]
         self.cluster_panel.items = [dict(x, can_edit=can) for x in c["clusters"]]
         self.no_clusters.visible = not c["clusters"]

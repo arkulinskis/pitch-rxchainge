@@ -1,0 +1,37 @@
+---
+custom_component: true
+events:
+- description: A station was pressed (`key`, "" when it was switched off again)
+  name: station
+  parameters:
+  - name: key
+- description: A card was pressed (`topic_id`)
+  name: card
+  parameters:
+  - name: topic_id
+help_text: |-
+  The approval line in 3D (theme/assets/as-nd.js): every topic as a card at the station where it really is, with the
+  stations as buttons under it, and a box to follow one question to its answer. setup(data, stations, ask=...).
+toolbox_item:
+  group: Agent Studio
+  title: Approval line
+---
+<div class="pl">
+  <div class="nd-stage pl-stage" anvil:name="stage">
+    <div class="nd-still pl-still" aria-hidden="true">
+      <svg viewBox="0 0 1200 380" preserveAspectRatio="xMidYMid meet"><path d="M170 130H1040L1150 330Q1155 350 1130 350H70Q45 350 50 330Z" class="pl-s1"/><path d="M150 262H730" class="pl-s2"/>
+      <g class="pl-s3"><rect x="180" y="110" width="110" height="22" rx="6"/><rect x="172" y="134" width="118" height="22" rx="6"/></g><g class="pl-s4"><rect x="325" y="150" width="42" height="28" rx="4"/><rect x="373" y="150" width="42" height="28" rx="4"/>
+      <rect x="690" y="110" width="44" height="30" rx="4"/><rect x="740" y="110" width="44" height="30" rx="4"/><rect x="690" y="150" width="44" height="30" rx="4"/><rect x="740" y="150" width="44" height="30" rx="4"/></g>
+      <path d="M590 210V50H614V210" class="pl-s5"/><circle cx="950" cy="100" r="62" class="pl-s6"/></svg>
+    </div>
+  </div>
+  <anvil-component type="RepeatingPanel" name="station_panel" prop:item_template="Agent_Studio.Items.Station" prop:role='["pl-stations"]'></anvil-component>
+  <div class="pl-follow" anvil:name="follow_box">
+    <label class="pl-field"><span>Follow a question</span>
+      <anvil-component type="TextBox" name="follow_text" prop:placeholder="Type what a visitor would ask"></anvil-component>
+    </label>
+    <anvil-component type="Button" name="follow_button" prop:text="Send it" prop:role='["btn", "ic-arrow"]'></anvil-component>
+  </div>
+  <anvil-component type="RepeatingPanel" name="ride_panel" prop:item_template="Agent_Studio.Items.Suggest" prop:role='["pl-rides"]'></anvil-component>
+  <anvil-component type="Label" name="caption" prop:role='["pl-caption"]'></anvil-component>
+</div>

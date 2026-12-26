@@ -22,14 +22,14 @@ def get_report(agent_id, number):
     if not Lifetime.unlocked(me):
         return dict(C.fail("The approval report comes with lifetime access. The audit trail stays a free download on the Trust tab."), lifetime=True)
     snap = Compare.stored(a, int(number) if isinstance(number, (int, float)) else 0)
-    if not snap:
+    v = app_tables.versions.get(agent=a, number=int(number)) if snap else None
+    if not snap or v is None:
         return C.fail("That version doesn't exist.")
     now = Guard.speakable(a, snap)
     led = Guard.ledger(a)
     quiet = {t.get("id"): t["reason"] for t in now["held"]}
     e = lambda s: html.escape(str(s or "")).replace("\n", "<br>")  # noqa: E731
     day = lambda s: C.iso(s)[:10] if s else ""  # noqa: E731
-    v = app_tables.versions.get(agent=a, number=int(number))
     out = ["<!doctype html><html lang='en'><meta charset='utf-8'><title>%s, version %d: approval report</title><style>%s</style>" % (
         e(snap.get("name")), int(number), CSS),
         "<h1>%s, version %d</h1><p class='meta'>Approval report made %s (UTC) by %s. Published %s by %s: %s.%s</p>" % (

@@ -2,9 +2,12 @@ from anvil import *
 import anvil.server
 
 from ._anvil_designer import OverviewTemplate
-from ... import router, state
+from ... import lifetime, router, state
 
 TONES = [("Warm and welcoming", "warm"), ("Witty", "witty"), ("Precise, no frills", "precise"), ("Calm and reassuring", "calm")]
+
+
+MONTHS = [("No end date", 0), ("1 month", 1), ("3 months", 3), ("6 months", 6), ("12 months", 12)]
 
 
 class Overview(OverviewTemplate):
@@ -39,6 +42,16 @@ class Overview(OverviewTemplate):
             self.expert_name.text = "No expert yet"
             self.expert_line.text = "Until you invite one, you approve answers yourself and they're marked as owner-approved."
         self.expert_button.visible = d["is_owner"]
+        self.second_button.visible = d["is_owner"] and a["has_expert"] and d["ledger"]
+        self.second_button.text = "Change the second approver" if a["has_second"] else "Add a second approver"
+        if a["has_second"]:
+            self.second_line.text = "%s%s. An answer needs both approvals before anyone hears it." % (
+                a["second_name"], (", " + a["second_title"]) if a["second_title"] else "")
+        else:
+            self.second_line.text = "None. For rules that ask for two pairs of eyes, a second person approves after the expert."
+        self.months_dd.items = MONTHS
+        self.months_dd.selected_value = a["review_months"]
+        self.months_dd.enabled = d["can_edit"] and d["ledger"]
         self.asked_num.text = str(d["asked"])
         self.gaps_num.text = str(d["counts"]["gaps"])
         self.delete_button.visible = d["is_owner"]
@@ -65,6 +78,20 @@ class Overview(OverviewTemplate):
         from ...Dialogs.ExpertDialog import ExpertDialog
         if alert(ExpertDialog(agent_id=self.page.agent_id, agent=self.page.data["agent"]), buttons=[], role="app-dialog"):
             self.page.reload()
+
+    @handle("second_button", "click")
+    def second_button_click(self, **event_args):
+        from ...Dialogs.ExpertDialog import ExpertDialog
+        if not self.page.data["agent"]["has_second"] and not lifetime.gate("A second approver"):
+            return
+        if alert(ExpertDialog(agent_id=self.page.agent_id, agent=self.page.data["agent"], second=True), buttons=[], role="app-dialog"):
+            self.page.reload()
+
+    @handle("months_dd", "change")
+    def months_dd_change(self, **event_args):
+        if state.call("update_agent", self.page.agent_id, {"review_months": self.months_dd.selected_value}):
+            self.page.data["agent"]["review_months"] = self.months_dd.selected_value
+            state.toast("Saved. It counts for approvals from now on.", "ok")
 
     @handle("delete_button", "click")
     def delete_button_click(self, **event_args):

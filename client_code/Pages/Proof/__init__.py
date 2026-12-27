@@ -34,7 +34,7 @@ class Proof(ProofTemplate):
         self.args = (list(args) + ["", "", ""])[:3]
         nav = str(anvil.js.window.navigator.language or "en")[:2]
         self.lang = state.store_get("as.lang", None) or ("fr" if nav == "fr" else "en")
-        L: dict = T["fr" if self.lang == "fr" else "en"]
+        L = T["fr" if self.lang == "fr" else "en"]
         r = anvil.server.call("get_proof", *self.args)
         ok = bool(r.get("ok"))
         self.main.visible, self.missing.visible = ok, not ok

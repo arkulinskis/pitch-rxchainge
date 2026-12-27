@@ -13,12 +13,18 @@ FREE = [
     "One complete agent: face, voice, sources, topics, public page",
     "Expert approval, check-again dates, versions and rollback",
     "Test questions and what changed before every publish",
+    "The record of any single answer, sealed, for visitors and for you",
+    "The inbox of unanswered questions, interview mode, pronunciation list",
+    "AI label, handover to a person, one run of the trick questions",
     "Coverage report and the audit trail as a CSV",
 ]
 PAID = [
     "As many agents as you need, up to 25",
     "The agent on your own website",
     "A second approver: two people say yes to the same words",
+    "A compliance reviewer who can comment and block",
+    "A results page for your sponsor, on a private link",
+    "Trick questions as often as you like, with the report",
     "Approval report for every version, ready to print",
 ]
 PRICE = 149

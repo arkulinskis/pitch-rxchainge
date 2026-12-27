@@ -24,7 +24,7 @@ import typing
 import anvil.http
 import anvil.secrets
 import anvil.server
-from anvil.tables import app_tables
+from anvil.tables import TransactionConflict, app_tables
 
 from . import common as C
 
@@ -155,6 +155,8 @@ def col(row, name, default=""):
     """A column added after launch: empty until the schema change is accepted, never an error."""
     try:
         return row[name] or default
+    except TransactionConflict:
+        raise  # two saves at once: the transaction must run again
     except Exception:
         return default
 
@@ -340,15 +342,15 @@ def _mine():
 
 @anvil.server.callable
 def live_greet(lang=""):
-    """Once the video plays: the agent says its approved greeting."""
-    from . import Talk
+    """Once the video plays: the agent says that it is an AI, then its approved greeting."""
+    from . import Say, Talk
     mine = _mine()
     if mine is None:
         return _lost("The live session has ended.")
     live, a, snap, version = mine
     lang = "fr" if lang == "fr" else "en"
     text = snap.get("greeting_" + lang) or snap.get("greeting_en") or Talk.LINES[lang]["hello"].format(d=a["domain"] or "this")
-    if not say(live, text, lang):
+    if not say(live, Say.INTRO[lang] + " " + Say.spoken(text, lang, snap.get("say_as")), lang):
         return _lost("The live session has ended.")
     return C.ok(text=text, lang=lang)
 

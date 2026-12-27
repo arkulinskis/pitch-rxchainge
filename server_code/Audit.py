@@ -9,11 +9,8 @@ what people ask the agent can answer, and which themes it can't).
 The audit table is new (2026-11-20): until the user accepts the Schema Mismatch, log() quietly skips and the Trust tab
 says the trail starts once the table exists.
 """
-import re
-from typing import Any
-
 import anvil.server
-from anvil.tables import app_tables
+from anvil.tables import TransactionConflict, app_tables
 import anvil.tables as tables
 
 from . import common as C
@@ -27,11 +24,17 @@ ACTIONS = {
     "expert": "Expert changed", "source_added": "Source added", "source_removed": "Source removed",
     "escalated": "Passed to the expert by the agent",
     "first_approved": "First approval", "renewed": "Checked again: still true", "withdrawn": "Stopped on the public page",
-    "widget": "Website widget changed",
+    "widget": "Website widget changed", "reviewer": "Compliance reviewer changed",
+    "blocked": "Blocked by compliance", "unblocked": "Compliance block lifted", "commented": "Compliance comment",
+    "no_objection": "Compliance: no objection", "contact": "Contact person changed", "say_as": "Pronunciation changed",
+    "results_link": "Results link changed", "redteam": "Trick questions run", "interview": "Interview answer kept as a draft",
+    "keep_days": "How long questions are kept",
 }
-KINDS = {"review": ("submitted", "approved", "changes", "reopened", "escalated", "first_approved", "renewed", "withdrawn"),
-         "content": ("agent_created", "created", "edited", "deleted", "source_added", "source_removed"),
-         "publish": ("published", "rollback", "unpublished", "expert", "widget")}
+KINDS = {"review": ("submitted", "approved", "changes", "reopened", "escalated", "first_approved", "renewed", "withdrawn",
+                    "blocked", "unblocked", "commented", "no_objection"),
+         "content": ("agent_created", "created", "edited", "deleted", "source_added", "source_removed", "interview", "say_as"),
+         "publish": ("published", "rollback", "unpublished", "expert", "widget", "reviewer", "contact", "results_link",
+                     "redteam", "keep_days")}
 
 
 def _table():
@@ -43,6 +46,8 @@ def topic_label(t):
         return ""
     try:
         return (t["question_en"] or t["question_fr"] or "")[:160]
+    except TransactionConflict:
+        raise
     except Exception:
         return ""
 
@@ -57,6 +62,8 @@ def log(agent, action, actor, topic=None, detail="", version=None, when=None, de
                    action=action, actor=C.text(actor, 80) if isinstance(actor, str) else C.name_of(actor),
                    detail=C.text(detail, 400, multiline=True), version=version, when=when or C.now(),
                    is_demo=bool(agent["is_demo"]) if demo is None else bool(demo))
+    except TransactionConflict:
+        raise  # inside a transaction: let it run again instead of losing the save
     except Exception as e:  # noqa: BLE001  the audit row is a record, not a gate
         print("audit log skipped: %s" % e)
 
@@ -82,44 +89,9 @@ def events_for(agent, limit=300):
 
 
 # ---------------------------------------------------------------- coverage
-def _group(toks) -> Any:
-    return {"tokens": set(toks), "words": {}, "questions": [], "ids": [], "langs": set()}
-
-
-def _clusters(asks):
-    """Group unanswered questions that share words (greedy, by overlap of their tokens). Most-asked first."""
-    groups: list[Any] = []
-    for q in asks:
-        toks = set(Engine.tokens(q["question"]))
-        best: Any = None
-        best_s = 0.0
-        for g in groups:
-            inter = len(toks & g["tokens"])
-            s = inter / max(1, min(len(toks), len(g["tokens"])))
-            if inter and s >= 0.5 and s > best_s:
-                best, best_s = g, s
-        if best is None:
-            best = _group(toks)
-            groups.append(best)
-        for w in set(re.findall(r"\w+", (q["question"] or "").lower())):  # theme words keep their accents
-            if Engine.strip_accents(w) not in Engine.STOP and len(w) > 2:
-                best["words"][w] = best["words"].get(w, 0) + 1
-        if q["question"] not in best["questions"]:
-            best["questions"].append(q["question"])
-        best["ids"].append(q.get_id())
-        best["langs"].add(q["lang"] or "en")
-    out = []
-    for g in groups:
-        words = sorted(g["words"].items(), key=lambda kv: (-kv[1], kv[0]))
-        theme = ", ".join(w for w, n in words[:3]) or "other"
-        out.append({"theme": theme, "count": len(g["ids"]), "questions": g["questions"][:4], "ids": g["ids"][:60],
-                    "example": g["questions"][0] if g["questions"] else "", "langs": sorted(g["langs"])})
-    out.sort(key=lambda c: (-c["count"], c["theme"]))
-    return out[:12]
-
-
 def coverage(a):
-    live = list(app_tables.asks.search(agent=a, mode="live")) + list(app_tables.asks.search(agent=a, mode="widget"))
+    from . import Inbox, Privacy
+    live = Privacy.visitor_rows(a)   # refusals and questions handed to a person are counted on the results page
     asked = len(live)
     unanswered = [q for q in live if not q["answered"]]
     rate = round(100 * (asked - len(unanswered)) / asked) if asked else 0
@@ -130,7 +102,7 @@ def coverage(a):
         L = by_lang.get(q["lang"] or "en", by_lang["en"])
         L["asked"] += 1
         L["missed"] += 0 if q["answered"] else 1
-    open_gaps = sorted([q for q in app_tables.asks.search(agent=a, answered=False, resolved=False)],
+    open_gaps = sorted([q for q in app_tables.asks.search(agent=a, answered=False, resolved=False) if q["question"]],
                        key=lambda q: q["created"] or C.now(), reverse=True)
     topics = list(app_tables.topics.search(agent=a))
     approved = [t for t in topics if t["status"] == "approved"]
@@ -139,7 +111,7 @@ def coverage(a):
         v = app_tables.versions.get(agent=a, number=a["live_version"])
         live_ids = set(x.get("id") for x in ((v["snapshot"] or {}).get("topics") or [])) if v else set()
     return {"asked": asked, "answered": asked - len(unanswered), "rate": rate, "missed": miss, "verdict": verdict,
-            "by_lang": by_lang, "open": len(open_gaps), "clusters": _clusters(open_gaps),
+            "by_lang": by_lang, "open": len(open_gaps), "clusters": Inbox.groups(open_gaps)[:12],
             "topics": len(topics), "approved": len(approved),
             "missing_fr": len([t for t in topics if not (t["question_fr"] and t["answer_fr"])]),
             "unpublished": len([t for t in approved if t.get_id() not in live_ids]),
@@ -161,7 +133,7 @@ def topic_history(topic_id):
     t = C.row_by_id(app_tables.topics, topic_id)
     if t is None:
         return {"events": []}
-    if Agents.role_of(t["agent"], me) not in ("owner", "expert", "second", "viewer", "admin"):
+    if Agents.role_of(t["agent"], me) not in ("owner", "expert", "second", "reviewer", "viewer", "admin"):
         raise anvil.server.PermissionDenied("You don't have access to that topic.")
     tb = _table()
     if tb is None:

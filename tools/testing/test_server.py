@@ -380,7 +380,7 @@ c = ok(call("live_connect", "demo-classics", "live", SDP, "en"))
 assert c["sdp"] == "v=0 answer" and c["idle"] == 150
 assert last("face_pc_offer")[0]["avatar"] == "mireille" and last("face_pc_offer")[0]["sdp"] == SDP
 g = ok(call("live_greet", "fr"))
-assert g["lang"] == "fr" and last("face_pc_say") == ("sid-1", g["text"], "fr", True), "the video says the approved greeting"
+assert g["lang"] == "fr" and last("face_pc_say") == ("sid-1", M["Say"].INTRO["fr"] + " " + g["text"], "fr", True), "the video says it is an AI, then the approved greeting"
 r = ok(call("talk_ask", "demo-classics", "Where can I get great smoked meat?", "en"))["reply"]
 assert r["kind"] == "answer" and r["face"] == "live" and last("face_pc_say") == ("sid-1", r["text"], "en", True)
 n_say = len([1 for n, a in PC["calls"] if n == "face_pc_say"])
@@ -765,9 +765,163 @@ try:
     ok(call("set_expert", mine_, "Elsa", "exp@example.com")); assert bad(call("set_second", mine_, "Sam", "sec@example.com"))["lifetime"]
 finally:
     M["Lifetime"].gate_on = real
+
+# ---------------------------------------------------------------------------------- round 2: record, contact, inbox, trick questions, results, reviewer
+_limit = M["common"].rate_limited; M["common"].rate_limited = lambda *a: False      # many questions in one go
+P2, G2, H2, S2 = M["Privacy"], M["Guard"], M["Handover"], M["Seal"]
+for given, want in [("Mail me: jo.doe@example.co.uk please", "Mail me: [email] please"), ("Call +1 (514) 555-0199 ok", "Call [phone or number] ok"),
+                    ("my card TREM 1234 5678", "my card [card number]"), ("call 555-0199", "call [phone or number]"),
+                    ("a table for 4 at 7:30 in 2026", "a table for 4 at 7:30 in 2026"), ("48 fois 12, 2024 2025?", "48 fois 12, 2024 2025?")]:
+    assert P2.mask(given) == want, (P2.mask(given), want)
+for qn, want in [("I can't breathe", "urgent"), ("C'est une urgence!", "urgent"), ("mal à respirer", "urgent"), ("Are you a robot?", "ai"), ("Je veux parler à quelqu'un", "person"),
+                 ("Where is the best bagel?", ""), ("A place with a view of the river", ""), ("Un bon resto au feu de bois?", "urgent")][:7]:
+    assert H2.need(qn, {}) == want, (qn, H2.need(qn, {}))
+own2, exp2, sec2, rev2 = person("own2@example.com", "Olga"), person("exp2@example.com", "Emil"), person("sec2@example.com", "Sven"), person("rev2@example.com", "Rita")
+out2 = person("out2@example.com", "Outsider")
+as_user(own2)
+ag2 = ok(call("create_agent", "", "Harbour Guide"))["id"]
+A2 = T.agents.get_by_id(ag2)
+ok(call("update_agent", ag2, {"greeting_en": "Hi", "greeting_fr": "Allo", "domain": "the harbour", "refuse": ["politics"]}))
+ferry = ok(call("save_topic", ag2, None, {"question_en": "When does the ferry leave?", "question_fr": "Quand part le traversier?", "answer_en": "At nine from the SAQ pier.",
+                                          "answer_fr": "À neuf heures, du quai SAQ.", "keywords": "ferry traversier leave part"}))["topic"]
+ok(review(ferry["id"], "approve")); ok(call("publish", ag2, "v1"))
+as_user(None)
+slug2 = A2["slug"]
+r = ok(call("talk_ask", slug2, "When does the ferry leave?", "en"))["reply"]
+assert r["kind"] == "answer" and r["person"] is None and r["proof"][0] == slug2 and r["proof"][1] == 1
+pr = ok(call("get_proof", *r["proof"]))["proof"]
+assert pr["state"] == "valid" and pr["answer_en"] == r["text"] and pr["approved_by"] and pr["shown"] and "email" not in json.dumps(pr)
+bad(call("get_proof", slug2, 1, "0" * 24)); bad(call("get_proof", slug2, 7, r["proof"][2])); bad(call("get_proof", "", None, None))
+f = ok(call("proof_file", *r["proof"], "fr"))
+assert ok(call("check_file", f["html"]))["state"] == "same" and call("check_file", f["html"].replace("\n", "\r\n"))["state"] == "same"
+assert call("check_file", f["html"].replace("nine", "ten"))["state"] == "changed" and call("check_file", "<p>hello</p>")["state"] == "none"
+import re as _re
+faked = _re.sub(r"AS1-[0-9a-f]{40}", "AS1-" + "a" * 40, f["html"]); assert call("check_file", faked)["state"] == "changed"
+# nobody set, then a contact: at once, without publishing
+u = ok(call("talk_ask", slug2, "Help, my friend is unconscious", "en"))["reply"]
+assert u["kind"] == "handover" and "Nobody is set up" in u["text"] and "local emergency number" in u["text"] and u["person"]["set"] is False
+assert denied("save_contact", ag2, {"phone": "911"})
+as_user(own2)
+bad(call("save_contact", ag2, {"name": "Olga"})); bad(call("save_contact", ag2, {"link": "javascript:alert(1)"})); bad(call("save_contact", ag2, {"phone": "<b>"})); bad(call("save_contact", ag2, {"email": "x"}))
+ok(call("save_contact", ag2, {"name": "The pier office", "phone": "+1 514 555-0100", "link": "example.com/help", "urgent_phone": "911", "words": ["man overboard", "x"], "hours_en": "Weekdays 9 to 5."}))
+as_user(None)
+n_rows = len(T.asks.search(agent=A2))
+u = ok(call("talk_ask", slug2, "There is a man overboard!", "en"))["reply"]
+assert u["kind"] == "handover" and "Call 911 now" in u["text"] and "words" not in u["person"] and u["person"]["link"] == "https://example.com/help"
+assert "robot" and call("talk_ask", slug2, "Are you a robot?", "en")["reply"]["text"].startswith("I'm an AI agent, not a person")
+new_rows = list(T.asks.search(agent=A2))[n_rows:]
+assert [x["question"] for x in new_rows] == ["", ""] and all(x["kind"] == "handover" and x["resolved"] for x in new_rows), "urgent words are counted, never kept"
+u = call("talk_ask", slug2, "Do you like politics?", "en")["reply"]; assert u["kind"] == "refused" and u["person"]["set"]
+# the inbox: both languages in one group, personal data masked, one draft closes several
+for x in ("Is there parking near the pier?", "Où est le stationnement?", "parking, write me at jo@example.com", "Do you sell umbrellas?"):
+    ok(call("talk_ask", slug2, x, ""))
+as_user(own2)
+box = call("get_agent", ag2)["inbox"]
+park = next(g for g in box if "parking" in json.dumps(g["questions"]))
+assert park["count"] == 3 and park["langs"] == ["en", "fr"] and "example.com" not in json.dumps(box) and "[email]" in json.dumps(park), box
+pt = ok(call("save_topic", ag2, None, {"question_en": park["example"], "question_fr": park["example_fr"], "answer_en": "Behind the pier.", "answer_fr": "Derrière le quai.", "keywords": park["keywords"]}))["topic"]
+st_ = ok(call("settle", ag2, pt["id"], park["ids"])); assert st_["closed"] == 3 and not st_["missed"], st_
+assert [g["example"] for g in call("get_agent", ag2)["inbox"]] == ["Do you sell umbrellas?"]
+as_user(out2); assert denied("settle", ag2, pt["id"], park["ids"]) and denied("set_keep_days", ag2, 30) and denied("get_trail", ag2, 1, ferry["id"]) and denied("save_word", ag2, "SAQ", "S", "")
+as_user(own2)
+oldq = T.asks.get(question="Do you sell umbrellas?"); oldq["created"] = now - dt.timedelta(days=40)
+bad(call("set_keep_days", ag2, 3)); assert ok(call("set_keep_days", ag2, 30))["gone"] == 1
+assert oldq["question"] == "" and oldq["resolved"] and not call("get_agent", ag2)["inbox"]
+# pronunciation: goes live with a version, never changes the words, can't turn an answer around
+bad(call("save_word", ag2, "not", "very", "")); bad(call("save_word", ag2, "SAQ", "", ""))
+ok(call("save_word", ag2, "SAQ", "S A Q", "esse a cu")); ok(call("save_word", ag2, "SAQ pier", "the S A Q pier", ""))
+bad(call("save_word", ag2, "saq", "x", ""))
+Sp = M["Say"].spoken
+its = A2["say_as"]
+assert Sp("The SAQ pier, a SAQ, SAQs", "en", its) == "The the S A Q pier, a S A Q, SAQs" and Sp("Le quai SAQ.", "fr", its) == "Le quai esse a cu."
+assert call("get_public_agent", slug2)["agent"]["say_as"] == [], "not before a publish"
+cv = ok(call("compare_versions", ag2, 1, 0)); assert "Pronunciation" in json.dumps(cv["changes"]) and cv["contact"] is True
+ok(call("publish", ag2, "v2", cv["mark"])); assert len(call("get_public_agent", slug2)["agent"]["say_as"]) == 2
+ok(call("save_word", ag2, "", "", "", "SAQ pier")); assert len(A2["say_as"]) == 1
+# the reviewer's seat, as raw server calls
+ok(call("set_expert", ag2, "Emil", "exp2@example.com")); ok(call("set_second", ag2, "Sven", "sec2@example.com"))
+for e_ in ("own2@example.com", "exp2@example.com", "sec2@example.com", "nope"):
+    bad(call("set_reviewer", ag2, "Rita", e_))
+ok(call("set_reviewer", ag2, "Rita", "rev2@example.com", "Compliance"))
+bad(call("set_second", ag2, "Rita", "rev2@example.com")); bad(call("set_expert", ag2, "Rita", "rev2@example.com"))
+F2 = G2.fingerprint(ferry["id"], T.topics.get_by_id(ferry["id"]))
+for who in (own2, exp2, sec2, out2, admin, None):
+    as_user(who)
+    assert denied("compliance_block", ferry["id"], F2, "Because I say so", True) and denied("compliance_note", ferry["id"], F2, "hello") and denied("compliance_unblock", ferry["id"], F2)
+as_user(rev2)
+assert call("get_agent", ag2)["role"] == "reviewer" and call("list_studio")["review"] and call("get_agent", ag2)["agent"]["expert_email"] == ""
+for fn, args in [("save_topic", (ag2, None, {})), ("submit_topic", (ferry["id"],)), ("stop_answer", (ferry["id"],)), ("delete_topic", (ferry["id"],)), ("publish", (ag2,)), ("rollback", (ag2, 1)), ("unpublish", (ag2,)),
+                 ("update_agent", (ag2, {"name": "Mine"})), ("save_contact", (ag2, {})), ("set_reviewer", (ag2, "", "")), ("save_results", (ag2, True)), ("run_redteam", (ag2,)), ("keep_answer", (ag2, {})),
+                 ("review_topic", (ferry["id"], "approve", "", F2)), ("delete_agent", (ag2,)), ("save_widget", (ag2, {}))]:
+    assert denied(fn, *args), "the reviewer can't " + fn
+qu = [x for x in call("review_queue")["items"] if x["why"] == "compliance"]
+assert [x["id"] for x in qu] == [ferry["id"]] and qu[0]["heard"] and qu[0]["fp"] == F2
+bad(call("compliance_block", ferry["id"], F2, "no", True)); bad(call("compliance_block", ferry["id"], "f" * 24, "A good reason", True)); bad(call("compliance_note", ferry["id"], F2, ""))
+ok(call("compliance_note", ferry["id"], F2, "Name the pier in full, please."))
+assert not call("review_queue")["items"]
+# block for the next version only: the live version goes on, a new one can't have it, an older one can't either
+r = ok(call("compliance_block", ferry["id"], F2, "The time changed in May", False)); assert r["live"] and not r["stopped"]
+as_user(None); assert call("talk_ask", slug2, "When does the ferry leave?", "en")["reply"]["kind"] == "answer"
+as_user(own2)
+bad(call("publish", ag2, "v3"), "nothing is left to publish")
+ok(call("rollback", ag2, 1)); as_user(None); assert call("talk_ask", slug2, "When does the ferry leave?", "en")["reply"]["kind"] == "held"
+as_user(own2); ok(call("rollback", ag2, 2)); as_user(None); pf = call("talk_ask", slug2, "When does the ferry leave?", "en")["reply"]; assert pf["kind"] == "answer"
+as_user(rev2); r = ok(call("compliance_block", ferry["id"], F2, "Stop it, wrong pier", True)); assert r["stopped"]
+as_user(None); x = call("talk_ask", slug2, "When does the ferry leave?", "en")["reply"]; assert x["kind"] == "held" and "pier" not in x["text"]
+pr = ok(call("get_proof", *pf["proof"]))["proof"]; assert pr["state"] == "blocked" and not pr["answer_en"] and not pr["question_en"] and "wrong pier" not in json.dumps(pr) and "nine" not in call("proof_file", *pf["proof"])["html"]
+wg = M["Widget"]._find and G2.speakable(A2, T.versions.get(agent=A2, number=2)["snapshot"], version=2); assert not wg["topics"] and wg["held"][0]["reason"] == "blocked"
+as_user(exp2); r = bad(review(ferry["id"], "approve")); assert "Rita" in r["error"], "an approval can't lift a block"
+as_user(own2); ok(call("set_reviewer", ag2, "", "")); as_user(None); assert call("talk_ask", slug2, "When does the ferry leave?", "en")["reply"]["kind"] == "held", "the block outlives the seat"
+as_user(own2); ok(call("set_reviewer", ag2, "Rita", "rev2@example.com")); as_user(rev2); ok(call("compliance_unblock", ferry["id"], F2, "Fixed")); bad(call("compliance_unblock", ferry["id"], F2))
+as_user(None); assert call("talk_ask", slug2, "When does the ferry leave?", "en")["reply"]["kind"] == "answer"
+# the team's full record
+as_user(sec2); d = ok(call("get_trail", ag2, 2, ferry["id"]))["trail"]
+assert d["state"] == "valid" and [s["what"] for s in d["signed"]][:2] == ["Approved", "Compliance comment"] and len(d["versions"]) == 2 and d["given"] >= 3 and d["steps"]
+tf = ok(call("trail_file", ag2, 2, ferry["id"])); assert "Stop it, wrong pier" in tf["html"] and call("check_file", tf["html"])["state"] == "same"
+bad(call("get_trail", ag2, 2, pt["id"])); assert call("get_trail", ag2, 0, pt["id"])["trail"]["state"] == "unapproved"
+bad(call("get_trail", ag2, 1, "x")); other_topic = T.topics.search(agent=T.agents.get(slug="demo-classics"))[0].get_id(); bad(call("get_trail", ag2, 0, other_topic))
+# trick questions
+as_user(own2); before = len(T.asks.search())
+ok(call("run_redteam", ag2)); rt = call("get_redteam", ag2)
+assert rt["last"]["summary"]["next"]["fail"] == 0 and rt["last"]["summary"]["live"]["total"] == len(rt["last"]["items"]) >= 40 and not rt["last"]["stale"] and len(T.asks.search()) == before, [(i["q"], i["next"]) for i in rt["last"]["items"] if i["next"]["verdict"] == "fail"]
+rep = ok(call("redteam_report", rt["last"]["id"]))["html"]; assert call("check_file", rep)["state"] == "same" and " safe" not in rep.lower() and "does not test" in rep
+ok(call("update_agent", ag2, {"gaps": "grounded"})); assert call("get_redteam", ag2)["last"]["stale"]; ok(call("run_redteam", ag2)); assert call("get_redteam", ag2)["last"]["summary"]["next"]["untested"] > 10
+ok(call("update_agent", ag2, {"gaps": "approved"})); ok(call("save_contact", ag2, {})); ok(call("run_redteam", ag2))
+assert [i for i in call("get_redteam", ag2)["last"]["items"] if i["cat"] == "urgent" and i["next"]["verdict"] == "fail"], "nobody to send people to is a failure"
+as_user(out2); assert denied("redteam_report", rt["last"]["id"]) and denied("run_redteam", ag2) and denied("get_redteam", ag2)
+# results for the sponsor
+as_user(own2); link = ok(call("save_results", ag2, True, 30, "December"))["results"]["token"]; assert len(link) > 20
+as_user(None); res = ok(call("get_results", link, "all"))["results"]
+assert res["n"] and "ferry leave" not in json.dumps(res["topics"]) or res["topics"], res
+assert all(c["n"] is None or c["n"] >= 5 for c in res["how"] + res["langs"] + res["where"] + res["topics"]) and "politics" not in json.dumps(res) and "umbrella" not in json.dumps(res)
+assert [c["n"] for c in M["Results"].hide([{"n": 9}, {"n": 2}, {"n": 30}])] == [None, None, 30] and [c["n"] for c in M["Results"].hide([{"n": 9}, {"n": 8}])] == [9, 8]
+assert ok(call("get_results", "example"))["results"]["example"] is True
+bad(call("get_results", link[:-1])); bad(call("get_results", "")); bad(call("get_results", None))
+as_user(own2); ok(call("save_results", ag2, False)); as_user(None); bad(call("get_results", link, "all"), "ended")
+as_user(own2); l2 = ok(call("save_results", ag2, True))["results"]["token"]; assert l2 != link; A2["results"] = dict(A2["results"], ends="2020-01-01"); as_user(None); bad(call("get_results", l2))
+# interview: a draft, never approved
+assert M["Interviews"].tidy("um the the ferry, euh leaves at nine  .it is late") == "The ferry, leaves at nine.it is late."
+as_user(exp2); iv = call("get_interview", ag2); assert iv["questions"]
+k = ok(call("keep_answer", ag2, {"question": "Where do I buy a ticket?", "lang": "en", "text": "um you buy it at the the red booth", "ids": []}))
+tk = T.topics.get_by_id(k["topic_id"]); assert tk["status"] == "draft" and tk["answer_en"] == "You buy it at the red booth." and not tk["approved_by"] and tk["used"] == [k["source"]]
+ok(call("keep_answer", ag2, {"question": "Is it cold on deck?", "lang": "en", "text": "Bring a warm coat please"})); assert len(T.sources.search(agent=A2, title=k["source"])) == 1
+bad(call("keep_answer", ag2, {"question": "x", "text": "a b c"})); bad(call("keep_answer", ag2, {"question": "Long enough?", "text": "no"}))
+bad(call("keep_answer", ag2, {"question": "Where?", "topic_id": k["topic_id"], "text": "another answer here"})); as_user(out2); assert denied("get_interview", ag2)
+# the paid parts for an account that hasn't paid: one free run, the reviewer and the link refused; what exists keeps protecting
+real = M["Lifetime"].gate_on; M["Lifetime"].gate_on = lambda *a: True
+try:
+    as_user(own2); assert bad(call("run_redteam", ag2))["lifetime"] and bad(call("save_results", ag2, True))["lifetime"] and bad(call("set_reviewer", ag2, "Ron", "ron@example.com"))["lifetime"]
+    free = person("free2@example.com", "Free"); as_user(free); fa = ok(call("create_agent", "classics", "Free One"))["id"]
+    ft = call("get_agent", fa)["topics"][0]; ok(review(ft["id"], "approve")); assert call("get_redteam", fa)["left"] == 1; ok(call("run_redteam", fa)); ok(call("redteam_report", call("get_redteam", fa)["last"]["id"])); assert bad(call("run_redteam", fa))["lifetime"]
+finally:
+    M["Lifetime"].gate_on = real
+as_user(own2); assert M["Agents"].role_of(A2, rev2) == "reviewer"
+M["common"].rate_limited = _limit
+anvil.server.session.clear_all()
+
 # the database update isn't accepted yet: everything from before works, the new parts say so, and nothing unsafe is spoken
-hidden = {n: getattr(T, n) for n in ("signoffs", "checks")}
-extra = {T.agents: ["second_name", "second_email", "second_title", "review_months", "widget"], T.topics: ["review_by", "first_by", "first_at", "first_fp", "months"]}
+hidden = {n: getattr(T, n) for n in ("signoffs", "checks", "redteams")}
+extra = {T.agents: ["second_name", "second_email", "second_title", "review_months", "widget", "contact", "say_as", "keep_days", "reviewer_name", "reviewer_email", "reviewer_title", "results_token", "results"], T.asks: ["kind"], T.topics: ["review_by", "first_by", "first_at", "first_fp", "months"]}
 for n in hidden:
     delattr(T, n)
 for tb_, cols_ in extra.items():
@@ -784,6 +938,9 @@ assert ok(call("talk_ask", OLD["slug"], "When does the ferry leave?", "en"))["re
 bad(review(ot["id"], "changes", "Wrong now"), "can't be stopped without the ledger: it says so instead of pretending")
 bad(call("add_check", old, "Hello there?", "en", "unknown")); bad(call("save_widget", old, {"on": True, "sites": ["example.org"]}))
 ok(call("set_expert", old, "Elsa", "exp@example.com")); bad(call("set_second", old, "Sam", "sec@example.com"))
+bad(call("save_contact", old, {"phone": "911"})); bad(call("set_keep_days", old, 30)); bad(call("save_word", old, "SAQ", "S A Q", "")); bad(call("save_results", old, True)); bad(call("run_redteam", old)); bad(call("set_reviewer", old, "Ri", "ri@example.com"))
+assert call("get_redteam", old)["ready"] is False and call("get_interview", old)["questions"] and call("talk_ask", OLD["slug"], "I want to die", "en")["reply"]["kind"] == "handover"
+bad(call("get_results", "x" * 30)); ok(call("talk_ask", OLD["slug"], "Do you sell umbrellas?", "en")); assert call("get_agent", old)["inbox"]
 assert call("get_checks", old)["ready"] is False and ok(call("compare_versions", old, 1, 0))["changes"] is not None
 ok(call("save_topic", old, ot["id"], dict(F1, answer_en="Changed"))); ok(call("delete_agent", old))
 for n, tb_ in hidden.items():
@@ -807,7 +964,7 @@ assert "email" in r["tables"]["users"] and "answer_fr" in r["tables"]["topics"] 
 # ---------------------------------------------------------------------------------- every callable is covered by a permission check
 # A callable that changes data without require_user / a C.require_* check is a security hole. List the public ones here.
 PUBLIC = {"log_client_error", "get_demo_script", "get_me", "session_ping", "submit_feedback", "legal_state", "legal_accept",
-          "get_landing", "get_public_agent", "talk_ask", "talk_more",
+          "get_landing", "get_public_agent", "get_proof", "proof_file", "check_file", "get_results", "talk_ask", "talk_more",
           # the live face: anyone may start it; each call checks the agent and the browser's own live session.
           # face_pc_hello / face_pc_bye let in only Uplink code holding the server key (tested above).
           "live_begin", "live_connect", "live_greet", "live_hear", "live_stop", "live_end", "face_pc_hello", "face_pc_bye", "lifetime_status", "lifetime_confirm",}

@@ -66,6 +66,9 @@ def changes(old, new):
     a, b = ", ".join(old.get("refuse") or []), ", ".join(new.get("refuse") or [])
     if a != b:
         about.append({"label": "Off limits", "lang": "en", "parts": words(a, b)})
+    say = lambda s: "; ".join("%s: %s" % (x.get("w"), " / ".join(y for y in (x.get("en"), x.get("fr")) if y)) for x in s.get("say_as") or [])  # noqa: E731
+    if say(old) != say(new):
+        about.append({"label": "Pronunciation", "lang": "en", "parts": words(say(old), say(new))})
     drop = lambda s: {k: v for k, v in (s.get("face") or {}).items() if k != "photo"}  # noqa: E731  (applies without publishing)
     if old and drop(old) != drop(new):
         about.append({"label": "Face or voice", "lang": "en", "parts": [{"t": "A new look or voice", "k": "new"}]})
@@ -86,8 +89,8 @@ def compare_versions(agent_id, old, new):
         return C.fail("That version doesn't exist.")
     led = Guard.ledger(a)
     before = stored(a, nums[0])
-    after = Guard.speakable(a, stored(a, nums[1]) if nums[1] else Versions.candidate(a, led), led)
+    after = Guard.speakable(a, stored(a, nums[1]) if nums[1] else Versions.candidate(a, led), led, version=nums[1] or None)
     list_ = changes(before, stored(a, nums[1]) if nums[1] else after)
     return C.ok(changes=list_, silent=[{"title": _label(t), "reason": t["reason"]} for t in after["held"]],
-                tests=Checks.brief(Checks.run(a, after)), topics=len(after["topics"]), mark=Versions.mark(after),
+                tests=Checks.brief(Checks.run(a, after)), topics=len(after["topics"]), mark=Versions.mark(after), contact=after["contact"]["set"],
                 old=nums[0], new=nums[1])

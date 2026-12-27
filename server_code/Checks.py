@@ -38,8 +38,11 @@ def _ask(a, snap, question, lang):
 
 def _verdict(row, r):
     """"pass", or what went wrong: "other" (another topic answered), "silent" (nothing answered), "spoke" (it answered
-    something it should have declined or not known), "refused" (it declined a question it should answer)."""
+    something it should have declined or not known), "refused" (it declined a question it should answer), "person" (it sent
+    the visitor to a person instead of answering). Sending somebody to a person is fine where no answer is expected."""
     want, got = row["expect"], r["kind"]
+    if got == "handover":
+        return "person" if want == "answer" else "pass"
     if want == "answer":
         if got == "answer":
             return "pass" if r["topic_id"] == row["topic_id"] else "other"
@@ -81,7 +84,7 @@ def get_checks(agent_id):
     a, me, role = Agents.load_agent(agent_id)
     rs = rows(a)
     led = Guard.ledger(a)
-    live = Guard.speakable(a, Compare.stored(a, a["live_version"]), led) if a["live_version"] else None
+    live = Guard.speakable(a, Compare.stored(a, a["live_version"]), led, version=a["live_version"]) if a["live_version"] else None
     nxt = Guard.speakable(a, Versions.candidate(a, led), led)
     on_live = {r["id"]: r for r in run(a, live, rs)} if live else {}
     on_next = {r["id"]: r for r in run(a, nxt, rs)}

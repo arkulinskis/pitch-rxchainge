@@ -51,6 +51,8 @@ def actor(me, role, a):
         return "%s (expert)" % (a["expert_name"] or C.name_of(me))
     if role == "second":
         return "%s (second approver)" % (col(a, "second_name") or C.name_of(me))
+    if role == "reviewer":
+        return "%s (compliance)" % (col(a, "reviewer_name") or C.name_of(me))
     return "%s (%s)" % (C.name_of(me), "owner" if role == "owner" else role or "member")
 
 
@@ -180,6 +182,9 @@ def _live_fps(a):
 def _approve(a, t, me, role, fp, months):
     if not (t["answer_en"] and t["answer_fr"]):
         return C.fail("Approve needs both the English and the French answer.")
+    block = (Guard.ledger(a).get(fp) or {}).get("block")
+    if block:
+        return C.fail("%s blocked these words: “%s” Change the words, or ask them to lift the block." % (block["by"], block["note"]))
     second = Agents.second_of(a)
     st = t["status"]
     if role == "second" and (st != "second_review" or col(t, "first_fp") != fp):
@@ -258,7 +263,7 @@ def review_queue():
     """What waits for me: as the expert, as the second approver, or as an owner with no expert. why = "new", "second"
     (the first approver said yes), "soon" or "expired" (an approval running out). When other words of the topic are
     live now, was_en / was_fr hold the word-by-word difference."""
-    from . import Compare
+    from . import Compare, Compliance
     me = C.require_user()
     email = (me["email"] or "").lower()
     mine = [(a, "expert") for a in app_tables.agents.search(expert_email=email) if a["owner"] != me] if email else []
@@ -267,8 +272,9 @@ def review_queue():
         mine += [(a, "second") for a in app_tables.agents.search(second_email=email)] if email else []
     except Exception as e:  # noqa: BLE001  the column is new: nobody is a second approver before the update
         print("second approvers not available yet: %r" % (e,))
-    out = []
+    out = Compliance.queue(email)
     for a, role in mine:
+        led = Guard.ledger(a)
         live = {x.get("id"): x for x in Compare.stored(a, a["live_version"]).get("topics") or []}
         for t in app_tables.topics.search(tables.order_by("updated", ascending=False), agent=a):
             d = topic_dict(t)
@@ -278,6 +284,7 @@ def review_queue():
                 why = d["due"]
             else:
                 continue
+            d["block"] = (led.get(d["fp"]) or {}).get("block")
             old = live.get(d["id"])
             if old and Guard.snap_fp(old) != d["fp"]:
                 d.update(was_en=Compare.words(old.get("answer_en"), d["answer_en"]),
@@ -285,7 +292,7 @@ def review_queue():
             d.update(agent_id=a.get_id(), agent_name=a["name"], face=a["face"] or {}, why=why,
                      usual=Agents.review_months(a) if why != "second" else d["months"])
             out.append(d)
-    out.sort(key=lambda d: ("expired", "second", "new", "soon").index(d["why"]))
+    out.sort(key=lambda d: ("compliance", "expired", "second", "new", "soon").index(d["why"]))
     return {"items": out}
 
 

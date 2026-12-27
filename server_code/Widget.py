@@ -22,17 +22,19 @@ from anvil.tables import app_tables
 import anvil.tables.query as q
 
 from . import common as C
-from . import Agents, Audit, DemoData, Engine, Guard, Lifetime, LiveFace, Talk
+from . import Agents, Audit, DemoData, Engine, Guard, Lifetime, LiveFace, Privacy, Talk
 
 HOURLY = 300        # logged questions per agent and hour through the widget
 SIDES = ("right", "left")
+COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
 def _conf(a):
     w = LiveFace.col(a, "widget", {})
     w = w if isinstance(w, dict) else {}
     return {"on": bool(w.get("on")), "sites": [s for s in (w.get("sites") or []) if isinstance(s, str)],
-            "side": w.get("side") if w.get("side") in SIDES else "right", "label": w.get("label") or ""}
+            "side": w.get("side") if w.get("side") in SIDES else "right", "label": w.get("label") or "",
+            "color": w.get("color") if isinstance(w.get("color"), str) and COLOR.match(w["color"]) else "", "text_only": bool(w.get("text_only"))}
 
 
 def settings_view(a, role):
@@ -67,7 +69,9 @@ def save_widget(agent_id, fields):
     if on and not sites:
         return C.fail("Add the website that will show it, for example example.com.")
     new = {"on": on, "sites": list(dict.fromkeys(sites)), "side": f.get("side") if f.get("side") in SIDES else "right",
-           "label": C.text(f.get("label"), 40)}
+           "label": C.text(f.get("label"), 40), "color": C.text(f.get("color"), 9), "text_only": bool(f.get("text_only"))}
+    if new["color"] and not COLOR.match(new["color"]):
+        return C.fail("Write the colour like #1A6B5C, or leave it empty for ours.")
     old = _conf(a)
     try:
         a["widget"] = new
@@ -135,8 +139,8 @@ def widget_agent(slug="", **kw):
         return _reply(problem[0], {"ok": False, "error": problem[1]})
     v = Talk.public_view(a, snap)
     c = _conf(a)
-    keep = ("name", "tagline_en", "tagline_fr", "greeting_en", "greeting_fr", "suggest_en", "suggest_fr", "face", "expert_name")
-    return _reply(200, dict({k: v[k] for k in keep}, ok=True, side=c["side"], label=c["label"], demo=bool(a["is_demo"]),
+    keep = ("name", "tagline_en", "tagline_fr", "greeting_en", "greeting_fr", "suggest_en", "suggest_fr", "face", "expert_name", "contact", "keep_days")
+    return _reply(200, dict({k: v[k] for k in keep}, ok=True, side=c["side"], label=c["label"], demo=bool(a["is_demo"]), color=c["color"], text_only=c["text_only"],
                             poster=v["live"]["poster"], talk="#talk/" + a["slug"]))
 
 
@@ -160,11 +164,9 @@ def widget_ask(**kw):
         return _reply(429, {"ok": False, "error": "A lot of people are asking right now. Please try again a little later."})
     lang = Engine.lang_of(question, unsure="fr" if body.get("lang") == "fr" else "en")   # answer in the language they typed
     r = Talk.answer(question, lang, snap, snap.get("expert_name") or "", a["domain"] or "", a["live_version"] or 0)
-    if r["kind"] in ("answer", "unknown", "held"):
-        app_tables.asks.add_row(agent=a, question=question, lang=r["lang"], topic_id=r["topic_id"] or "", version=a["live_version"],
-                                answered=r["kind"] == "answer", mode="widget", resolved=False, created=C.now(),
-                                is_demo=bool(a["is_demo"]))
-    return _reply(200, {"ok": True, "text": r["text"], "by": r["by"], "kind": r["kind"], "lang": r["lang"]})
+    Privacy.log(a, question, r, a["live_version"], "widget")
+    return _reply(200, {"ok": True, "text": r["text"], "by": r["by"], "kind": r["kind"], "lang": r["lang"], "person": r["person"],
+                        "proof": "#proof/%s/%d/%s" % (a["slug"], a["live_version"], r["fp"]) if r["kind"] == "answer" else ""})
 
 
 PREVIEW = """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">

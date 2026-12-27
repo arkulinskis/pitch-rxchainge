@@ -41,24 +41,25 @@ def candidate(a, led=None):
                 live = {Guard.snap_fp(x): x for x in ((v["snapshot"] or {}).get("topics") or [])} if v else {}
             if led.get(fp, {}).get("kind") == "approved":
                 tops.append(_topic(t, by=led[fp]["by"], at=(live.get(fp) or {}).get("approved_at")))
-            elif fp in live and fp not in led:
+            elif fp in live and not led.get(fp, {}).get("kind"):
                 tops.append(live[fp])
     return {"name": a["name"] or "", "tagline_en": a["tagline_en"] or "", "tagline_fr": a["tagline_fr"] or "",
             "greeting_en": a["greeting_en"] or "", "greeting_fr": a["greeting_fr"] or "", "face": a["face"] or {},
             "tone": a["tone"] or "warm", "refuse": list(a["refuse"] or []), "expert_name": a["expert_name"] or "",
-            "expert_title": a["expert_title"] or "", "topics": tops}
+            "expert_title": a["expert_title"] or "", "say_as": list(col(a, "say_as", []) or []), "topics": tops}
 
 
 def snapshot(a):
     """What Publish freezes: approved topics whose approval stands today."""
     s = Guard.speakable(a, candidate(a))
     s.pop("held", None)
+    s.pop("contact", None)
     return s
 
 
 def mark(snap):
     """A short fingerprint of a whole snapshot, to notice that something changed while a dialog was open."""
-    body = {k: v for k, v in snap.items() if k not in ("held", "tests")}
+    body = {k: v for k, v in snap.items() if k not in ("held", "tests", "contact")}
     return hashlib.sha256(json.dumps(body, sort_keys=True, ensure_ascii=False).encode("utf-8")).hexdigest()[:20]
 
 
@@ -111,11 +112,11 @@ def rollback(agent_id, number):
     v = app_tables.versions.get(agent=a, number=number) if isinstance(number, (int, float)) else None
     if v is None:
         return C.fail("That version doesn't exist.")
-    now = Guard.speakable(a, v["snapshot"] or {})
+    now = Guard.speakable(a, v["snapshot"] or {}, version=v["number"])
     a.update(live_version=v["number"], status="live", updated=C.now())
     quiet = len(now["held"])
     Audit.log(a, "rollback", C.name_of(me) + " (owner)", version=v["number"],
-              detail="Version %d is live again.%s" % (v["number"], " Silent in it: %d withdrawn or outdated." % quiet if quiet else ""))
+              detail="Version %d is live again.%s" % (v["number"], " Silent in it: %d withdrawn, blocked or outdated." % quiet if quiet else ""))
     return C.ok(versions=version_list(a), silent=quiet)
 
 

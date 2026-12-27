@@ -11,7 +11,7 @@ from anvil.tables import app_tables
 import anvil.tables as tables
 
 from . import common as C
-from . import Agents, DemoData, Engine, Guard, LiveFace, Topics, Versions
+from . import Agents, DemoData, Engine, Guard, Handover, LiveFace, Privacy, Say, Topics, Versions
 
 LINES = {
     "en": {"refuse": "That's outside what I'm allowed to talk about ({s}). Please ask the people who can help with it directly.",
@@ -49,7 +49,8 @@ def public_view(a, snap, st=None):
             "version": a["live_version"] or 0, "demo": bool(a["is_demo"]), "domain": a["domain"] or "",
             "suggest_en": [t["question_en"] for t in tops if t.get("question_en")][:6],
             "suggest_fr": [t["question_fr"] for t in tops if t.get("question_fr")][:6], "topics": len(tops),
-            "live": LiveFace.view(a["face"], st)}
+            "live": LiveFace.view(a["face"], st), "contact": Handover.public(snap.get("contact") or Handover.contact(a)),
+            "say_as": Say.clean(snap.get("say_as")), "keep_days": Privacy.keep_days(a)}
 
 
 def live_snapshot(a):
@@ -57,7 +58,7 @@ def live_snapshot(a):
     if not a or not a["live_version"]:
         return None
     v = app_tables.versions.get(agent=a, number=a["live_version"])
-    return Guard.speakable(a, v["snapshot"] or {}) if v else None
+    return Guard.speakable(a, v["snapshot"] or {}, version=v["number"]) if v else None
 
 
 @anvil.server.callable
@@ -129,7 +130,7 @@ def resolve(ref, mode="live"):
     """(agent, snapshot, version) for ref = slug (live) or agent id (preview: the editor's Try tab, team only, the
     topics approved right now), or None when a live agent isn't published. Preview raises PermissionDenied."""
     if mode == "preview":
-        a, me, role = Agents.load_agent(ref, need=("owner", "expert", "second", "viewer", "admin"))
+        a, me, role = Agents.load_agent(ref, need=("owner", "expert", "second", "reviewer", "viewer", "admin"))
         return a, Guard.speakable(a, Versions.candidate(a)), 0
     a = app_tables.agents.get(slug=C.text(ref, 60)) if ref else None
     snap = live_snapshot(a)
@@ -139,8 +140,25 @@ def resolve(ref, mode="live"):
 
 
 def answer(question, lang, snap, expert, domain, version=0):
+    """The reply to one question: {text, lang, kind, topic_id, by, why, person}. person = the contact to show under it
+    (always on a handover, else when the question is personal or stays without an answer and somebody is set)."""
+    r = _answer(question, lang, snap, expert, domain, version)
+    c = Handover.public(snap.get("contact") or {})
+    offer = r["kind"] == "handover" or (c.get("set") and (r.get("urgent") or r["kind"] in ("refused", "unknown", "held") or Handover.personal(question)))
+    r["person"] = c if offer else None
+    return r
+
+
+def _answer(question, lang, snap, expert, domain, version):
     lang = lang if lang in ("en", "fr") else Engine.lang_of(question)
     L = LINES[lang]
+    contact = snap.get("contact") or {}
+    need = Handover.need(question, contact)
+    t, score = Engine.best_topic(question, snap.get("topics") or [])
+    # an approved answer that fits an urgent question closely is better than any fixed line: it is said, with the contact
+    if need and not (need == "urgent" and t is not None and score >= 0.8):
+        return {"text": Handover.line(need, lang, contact, expert), "lang": lang, "kind": "handover", "topic_id": None, "by": "",
+                "sub": need, "why": None}
     if Engine.is_greeting(question):
         g = snap.get("greeting_" + lang) or L["hello"].format(d=domain or "this")
         return {"text": g, "lang": lang, "kind": "greeting", "topic_id": None, "by": "", "why": None}
@@ -148,7 +166,6 @@ def answer(question, lang, snap, expert, domain, version=0):
     if subject:
         return {"text": L["refuse"].format(s=subject), "lang": lang, "kind": "refused", "topic_id": None, "by": "",
                 "why": why("refused", version, expert, subject=subject)}
-    t, score = Engine.best_topic(question, snap.get("topics") or [])
     h, h_score = Engine.best_topic(question, snap.get("held") or [])
     if h is not None and (t is None or h_score > score):
         # the best fit is an answer that may not be said now: say so, never fall back on a worse fit
@@ -163,7 +180,8 @@ def answer(question, lang, snap, expert, domain, version=0):
                                               t.get("keywords", "")])))
     shared = [w for w in dict.fromkeys(Engine.tokens(question)) if w in topic_words]
     return {"text": text, "lang": lang, "kind": "answer", "topic_id": t.get("id"), "by": t.get("approved_by") or "",
-            "question": t.get("question_" + lang) or t.get("question_en"), "score": round(score, 2),
+            "question": t.get("question_" + lang) or t.get("question_en"), "score": round(score, 2), "fp": Guard.snap_fp(t),
+            "urgent": need == "urgent",
             "why": why("answer", version, expert, t, score, words=shared)}
 
 
@@ -176,20 +194,22 @@ def respond(a, snap, version, mode, question, lang="", strict=False):
     model phrases an answer from the approved answers and sources only. That reply is marked "generated", says so in
     the chat, and is still logged as an open question for the expert. strict=True (presenter mode) never does this."""
     r = answer(question, lang, snap, snap.get("expert_name") or "", a["domain"] or "", version)
+    if r["kind"] == "answer" and mode == "live":
+        r["proof"] = [a["slug"], version, r["fp"]]      # the record of this answer: #proof/...
     live = LiveFace.session_for(a, mode)
     spoken = False
     if r["kind"] == "unknown" and not strict and LiveFace.fills_gaps(a):
         g = LiveFace.generate(a, snap, question, r["lang"], live)
         if g and g.get("pending"):
             # still writing (a tool, a slow model): the chat shows what's said so far and calls talk_more
-            _put_pending(g["pending"], a, version, mode, question, r, snap.get("expert_name") or "")
+            _put_pending(g["pending"], a, version, mode, question, r, snap.get("expert_name") or "", snap.get("say_as"))
             r.update(kind="pending", text=g["text"], job=g["pending"], why=None,
                      face="live" if live is not None else "")
             return r
         if g:
             spoken = g["spoken"]
             _generated(r, g, version, snap.get("expert_name") or "")
-    return _settle(a, r, question, version, mode, live, spoken)
+    return _settle(a, r, question, version, mode, live, spoken, snap.get("say_as"))
 
 
 def _generated(r, g, version, expert):
@@ -198,25 +218,17 @@ def _generated(r, g, version, expert):
     r.update(text=g["text"], kind="generated", why=w)
 
 
-def _put_pending(job, a, version, mode, question, r, expert):
+def _put_pending(job, a, version, mode, question, r, expert, say_as=None):
     typing.cast(dict, anvil.server.session)["talk_pending"] = {
         "job": job, "agent": a.get_id(), "version": version, "mode": mode, "question": question, "reply": dict(r),
-        "expert": expert}
+        "expert": expert, "say_as": Say.clean(say_as)}
 
 
-def _settle(a, r, question, version, mode, live, spoken):
+def _settle(a, r, question, version, mode, live, spoken, say_as=None):
     """Log the question and, when the live face hasn't spoken the reply yet, have it say it."""
-    if r["kind"] in ("answer", "unknown", "generated", "held") and not (mode == "preview" and a["is_demo"]):
-        row = app_tables.asks.add_row(agent=a, question=question, lang=r["lang"], topic_id=r["topic_id"] or "",
-                                      answered=r["kind"] == "answer", version=version, mode=mode, resolved=False,
-                                      created=C.now(), is_demo=bool(a["is_demo"]))
-        if r["kind"] == "generated":
-            try:  # its own statement: the column is new, and a missing column must not lose the question
-                row["reply"] = r["text"]
-            except Exception as e:  # noqa: BLE001
-                print("asks.reply not saved: %r" % (e,))
+    Privacy.log(a, question, r, version, mode, r["text"] if r["kind"] == "generated" else "")
     if live is not None and not spoken:
-        spoken = LiveFace.say(live, r["text"], r["lang"])
+        spoken = LiveFace.say(live, Say.spoken(r["text"], r["lang"], say_as), r["lang"])
     r["face"] = "live" if spoken else ("lost" if live is not None else "")
     return r
 
@@ -242,7 +254,7 @@ def talk_more(job):
     if g:
         spoken = g["spoken"]
         _generated(r, g, p["version"], p["expert"])
-    return C.ok(reply=_settle(a, r, p["question"], p["version"], p["mode"], live, spoken))
+    return C.ok(reply=_settle(a, r, p["question"], p["version"], p["mode"], live, spoken, p.get("say_as")))
 
 
 @anvil.server.callable

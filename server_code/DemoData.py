@@ -10,13 +10,14 @@ import datetime as dt
 from typing import Any
 
 from anvil.tables import app_tables
+import anvil.tables as tables
 
 from . import common as C
 from . import DemoContent, Engine
 
 PRODUCER = ("Lina Moreau", "lina.demo@example.com")
 # Tables that hold demo rows (each has an is_demo column). Children before parents.
-DEMO_TABLES = ["checks", "signoffs", "audit", "asks", "versions", "topics", "sources", "agents"]
+DEMO_TABLES = ["redteams", "checks", "signoffs", "audit", "asks", "versions", "topics", "sources", "agents"]
 
 
 def state():
@@ -29,7 +30,7 @@ FACES_V = 2  # bump when DemoContent's photo faces change: loaded demo guides pi
 def ensure_loaded():
     """Call from the app's main data callables: loads the demo once, unless an admin removed it."""
     if state() == "never":
-        load()
+        _first_load()
         return
     if state() != "loaded":
         return
@@ -39,6 +40,13 @@ def ensure_loaded():
         C.set_setting("demo_checks", True)  # first, so two visitors don't both add them
         for a in app_tables.agents.search(is_demo=True):
             seed_checks(a)
+
+
+@tables.in_transaction
+def _first_load():
+    """Two people can open the app for the first time at the same moment: only one of them may load the demo."""
+    if state() == "never":
+        load()
 
 
 def seed_checks(a):

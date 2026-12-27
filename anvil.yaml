@@ -149,6 +149,46 @@ db_schema:
         width: 200
       name: widget
       type: simpleObject
+    - admin_ui:
+        order: 29
+        width: 200
+      name: contact
+      type: simpleObject
+    - admin_ui:
+        order: 30
+        width: 200
+      name: say_as
+      type: simpleObject
+    - admin_ui:
+        order: 31
+        width: 200
+      name: keep_days
+      type: number
+    - admin_ui:
+        order: 32
+        width: 200
+      name: reviewer_name
+      type: string
+    - admin_ui:
+        order: 33
+        width: 200
+      name: reviewer_email
+      type: string
+    - admin_ui:
+        order: 34
+        width: 200
+      name: reviewer_title
+      type: string
+    - admin_ui:
+        order: 35
+        width: 200
+      name: results_token
+      type: string
+    - admin_ui:
+        order: 36
+        width: 200
+      name: results
+      type: simpleObject
     indexes: []
     server: full
     title: Agents
@@ -226,6 +266,11 @@ db_schema:
         order: 10
         width: 200
       name: reply
+      type: string
+    - admin_ui:
+        order: 11
+        width: 200
+      name: kind
       type: string
     indexes: []
     server: full
@@ -490,6 +535,53 @@ db_schema:
     indexes: []
     server: full
     title: Lifetime purchases
+  redteams:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: agent
+      target: agents
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 200
+      name: by
+      type: string
+    - admin_ui:
+        order: 2
+        width: 200
+      name: created
+      type: datetime
+    - admin_ui:
+        order: 3
+        width: 200
+      name: version
+      type: number
+    - admin_ui:
+        order: 4
+        width: 200
+      name: mark
+      type: string
+    - admin_ui:
+        order: 5
+        width: 200
+      name: summary
+      type: simpleObject
+    - admin_ui:
+        order: 6
+        width: 200
+      name: results
+      type: simpleObject
+    - admin_ui:
+        order: 7
+        width: 200
+      name: is_demo
+      type: bool
+    indexes: []
+    server: full
+    title: Trick question runs
   signoffs:
     client: none
     columns:
@@ -544,6 +636,16 @@ db_schema:
         width: 200
       name: is_demo
       type: bool
+    - admin_ui:
+        order: 10
+        width: 200
+      name: stop
+      type: bool
+    - admin_ui:
+        order: 11
+        width: 200
+      name: version
+      type: number
     indexes: []
     server: full
     title: Approvals given and withdrawn

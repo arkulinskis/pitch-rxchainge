@@ -1382,7 +1382,7 @@ a.hd-stamp { text-decoration: none; flex-wrap: wrap; min-height: 44px; line-heig
 
 /* on paper: black on white, also from the dark theme, without the app around it */
 /* words somebody may read but not change stay readable in both themes */
-.ui-shell :is(textarea, input):disabled, .modal :is(textarea, input):disabled { background: var(--c-surface) !important; color: var(--c-ink) !important; -webkit-text-fill-color: var(--c-ink); opacity: 1; border-style: dashed; cursor: default; }
+:is(.ui-shell, .anvil-modal) :is(textarea, input):disabled { background: var(--c-surface) !important; color: var(--c-ink) !important; -webkit-text-fill-color: var(--c-ink); opacity: 1; border-style: dashed; cursor: default; }
 @media print {
   html:has(.rq-page), body:has(.rq-page) { background: #fff !important; }
   body:has(.rq-page) .ui-shell { --c-ink: #111; --c-muted: #444; --c-faint: #555; --c-brand: #5a45db; --c-good: #0d6358; --c-warn: #7a4a00; --c-bad: #a01c2c; --rule: #bbb; --c-surface: #fff; --c-bg: #fff;

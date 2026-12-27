@@ -21,7 +21,10 @@ open ouvert ouverte ouvre opening ouverture|close closed closing ferme fermee fe
 gluten celiac coeliaque|patio terrace terrasse terrasses|reservation reservations reserve reserver booking book|dog dogs pet pets chien chiens animal animaux|wheelchair accessible accessibility fauteuil roulant accessibilite
 wifi internet|breakfast brunch dejeuner|lunch diner midi|dinner supper souper soir evening|dessert desserts sucre sweet|coffee cafe cafes|beer biere bieres|wine vin vins|bread pain|cheese fromage|fish poisson seafood fruits mer
 meat viande|kosher casher|halal|birthday anniversaire fete|group groups groupe groupes|delivery deliver livraison livrer|cash comptant argent|card carte|tip pourboire|bathroom toilet toilette toilettes|metro subway|bus autobus|airport aeroport
-student etudiant etudiants|sunday dimanche|monday lundi|night nuit late tard|view vue|music musique|gift cadeau|weather meteo|smoking fumer"""
+student etudiant etudiants|sunday dimanche|monday lundi|night nuit late tard|view vue|music musique|gift cadeau|weather meteo|smoking fumer
+bird birds parrot parrots oiseau oiseaux perroquet perroquets|bicycle bicycles bike bikes velo velos bicyclette|taxi cab|train gare|snow neige|rain pluie|winter hiver
+baby stroller bebe poussette|nut nuts peanut peanuts noix arachide arachides|chicken poulet|egg eggs oeuf oeufs|ice glace glacee|bakery boulangerie|street rue
+refund remboursement rembourser|cancel annuler annulation|receipt invoice recu facture|language langue|quiet calme tranquille|cheap inexpensive abordable|romantic romantique|charging borne recharge"""
 CANON: dict = {}
 for _i, _line in enumerate(re.split(r"[|\n]", SAME)):
     for _w in _line.split():

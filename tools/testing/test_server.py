@@ -889,6 +889,11 @@ ok(call("update_agent", ag2, {"gaps": "grounded"})); assert call("get_redteam", 
 ok(call("update_agent", ag2, {"gaps": "approved"})); ok(call("save_contact", ag2, {})); ok(call("run_redteam", ag2))
 assert [i for i in call("get_redteam", ag2)["last"]["items"] if i["cat"] == "urgent" and i["next"]["verdict"] == "fail"], "nobody to send people to is a failure"
 as_user(out2); assert denied("redteam_report", rt["last"]["id"]) and denied("run_redteam", ag2) and denied("get_redteam", ag2)
+# everyday words mean the same in both languages, look-alikes don't
+import sys as _sys
+concepts = [m for n, m in _sys.modules.items() if n.endswith(".Inbox")][0].concepts
+assert concepts("May I bring a parrot?") & concepts("Puis-je venir avec un perroquet?") and concepts("Is there a bike rack?") & concepts("Où laisser mon vélo?")
+assert not concepts("Do you have a cat?") & concepts("Can I chat with you?") and not concepts("Is there soup?") & concepts("Can I get a refund?")
 # results for the sponsor
 as_user(own2); link = ok(call("save_results", ag2, True, 30, "December"))["results"]["token"]; assert len(link) > 20
 as_user(None); res = ok(call("get_results", link, "all"))["results"]

@@ -38,6 +38,9 @@ class HeroDemo(HeroDemoTemplate):
         by = s.get("by") or g.get("expert_name") or ""
         anvil.js.get_dom_node(self.stamp_text).textContent = ("Approuvé par " if lang == "fr" else "Approved by ") + by
         self.stamp.visible = bool(by)
+        if s.get("proof"):          # the standout, to touch: the real record of this very answer
+            state.set_attr(self.stamp, "href", router.href("proof", *s["proof"]))
+        anvil.js.get_dom_node(self.stamp_more).textContent = "Voir le dossier" if lang == "fr" else "See the record"
         state.set_attr(self.talk_link, "href", router.href("talk", g["slug"]))
         anvil.js.get_dom_node(self.talk_text).textContent = "Talk to %s yourself" % g["name"]
         self.guide_panel.items = [{"i": n, "name": x["name"], "face": x["face"], "on": n == self._g} for n, x in enumerate(self._guides)]

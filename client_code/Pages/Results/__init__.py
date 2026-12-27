@@ -36,7 +36,7 @@ class Results(ResultsTemplate):
         self.period_seg.visible = not d["example"]
         for p in PERIOD:
             getattr(self, "p_" + p).classes["on"] = p == period
-        self.sub.text = "%s%s, made %s" % (d["title"] + ". " if d["title"] else "", "Invented numbers to show the page" if d["example"] else PERIOD[period], state.short_date(d["made"]) + " " + d["made"][:4])
+        self.sub.text = "%s%s, made %s" % (d["title"] + ". " if d["title"] and not d["example"] else "", "Invented numbers to show the page" if d["example"] else PERIOD[period], state.short_date(d["made"]) + " " + d["made"][:4])
         enough = d["n"] is not None
         self.body.visible, self.few.visible = enough, not enough
         self.few.text = "Fewer than %d questions in this period. Too few to show without pointing at single people." % d["min"]

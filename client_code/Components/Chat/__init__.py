@@ -381,6 +381,7 @@ class Chat(ChatTemplate):
             by = L["approved"].format(b=rep["by"]) if rep.get("by") else ""
         self._msgs.append({"who": "agent", "text": rep["text"], "by": by, "kind": rep.get("kind", ""),
                            "why": rep.get("why"), "lang": rep.get("lang") or self._lang, "person": rep.get("person"),
+                           "urgent": rep.get("sub") == "urgent" or bool(rep.get("urgent")),
                            "proof": rep.get("proof")})
         if rep.get("face") == "lost" and self._live == "on":
             self._live_lost()

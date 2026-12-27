@@ -16,6 +16,7 @@ from anvil.tables import app_tables
 import anvil.tables.query as q
 
 from . import common as C
+from . import Engine
 from .LiveFace import col
 
 KEEP = (7, 30, 90, 180, 365)
@@ -60,7 +61,7 @@ def log(a, question, r, version, mode, reply=""):
     if kind not in ("answer", "unknown", "generated", "held") + WORDLESS or (mode == "preview" and (a["is_demo"] or kind in WORDLESS)):
         return
     quiet = kind in WORDLESS
-    row: dict = dict(agent=a, question="" if quiet else mask(question, r["lang"]), lang=r["lang"], topic_id=r["topic_id"] or "",
+    row: dict = dict(agent=a, question="" if quiet else mask(question, r["lang"]), lang=Engine.lang_of(question, unsure=r["lang"]), topic_id=r["topic_id"] or "",
                answered=kind == "answer", version=version, mode=mode, resolved=quiet, created=C.now(), is_demo=bool(a["is_demo"]))
     new = None
     try:

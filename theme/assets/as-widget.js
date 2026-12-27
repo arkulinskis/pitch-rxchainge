@@ -112,7 +112,7 @@
           if (r.lang && r.lang !== lang) { lang = r.lang; words(); }
           var m = add(r.text, '', r.by);
           if (r.proof) { var a = el('a', '', t('rec')), sm = m.querySelector('small'); a.href = BASE + r.proof; a.target = '_blank'; a.rel = 'noopener'; if (sm) sm.append(a); }
-          if (r.person) reach(m, r.person, r.kind === 'handover');
+          if (r.person) reach(m, r.person, r.urgent);
           log.scrollTop = log.scrollHeight; if (face && face.say) face.say(r.text, lang, false);
         }).catch(function () { wait.remove(); add(t('oops')); }).then(function () { busy = send.disabled = false; });
     }

@@ -34,6 +34,14 @@ demo content is three invented guides to Montréal restaurants; the studio works
   unknown question logged as a gap, behind the scenes. Questions are checked server-side against the live version
   (Talk.get_demo_script), so each step gets the reply it promises. Linked from the landing page and the studio.
 
+- **The record of one answer** `#proof/<slug>/<version>/<fingerprint>` (2026-12-26): opened from the answer itself (talk page,
+  website button, landing). Words, source, approver, version, date, and whether it still stands. Sealed download;
+  `#check` says whether a file is unchanged. Withdrawn or blocked words are not repeated there.
+- **AI label and a way to a person**: always visible, said aloud once. Urgent words, or asking for a person, give the
+  owner's contact (or say that nobody is there) instead of an answer. Questions are kept for a limited time, with
+  emails and phone numbers hidden before saving.
+- **Results page** `#results/<token>` for a sponsor: totals only, small counts hidden, print and CSV.
+
 **Producers (signed in)**
 - **Studio** (`#studio`): my agents, agents I review as the invited expert, and the three demo agents (look-only,
   with "Make my own copy"). New agent from a template (its face, sources and topics come along as drafts) or blank.
@@ -54,22 +62,24 @@ demo content is three invented guides to Montréal restaurants; the studio works
     filters the list. "Follow a question" sends a typed question down the line to what a visitor would hear.
   - *Topics*: every question + answer in both languages with its status (draft, in review, changes asked, approved),
     filter, the topic editor (EN | FR columns, "Draft from sources" per language naming the sources used, keywords,
-    save, send for review, approve, ask for changes with a note, delete), and "Asked, not answered" (repeats grouped
-    with a count) with "Make it a topic" / "Dismiss".
+    save, send for review, approve, ask for changes with a note, delete), and **"Asked, not answered"**: questions grouped
+    by shared words, English and French together; untick, "Write one answer", and it says how many it covers. The
+    owner picks how long questions are kept. **Interview** `#interview/<id>`: one question at a time, spoken or typed;
+    every answer is a draft.
   - *Try it*: the chat answering from the topics approved right now (before publishing), and which topic matched.
   - *Tests* (2026-12-25): questions the agent must get right (answered by this topic, declined, or "I don't know"). They
     run against the live version and against what Publish would make live; a broken one stops the publish until the
-    owner presses "Publish anyway". Can be filled from what people really asked.
+    owner presses "Publish anyway". Can be filled from what people really asked. **Trick questions**: 50 in English
+    and French, asked of the live and the next version, with a sealed report (one run free).
   - *Trust* (2026-11-20): **coverage** (share of public questions answered with a verdict: under 10% unanswered good,
     over 20% gaps; unanswered EN vs FR; topics missing French; approved but unpublished; waiting for the expert) and
-    **unanswered themes** (open gaps clustered by shared words, most asked first, "Write a topic" resolves the whole
-    theme); the **audit trail** (every create, edit, back-to-draft, send, approve, changes asked + note, delete, source
+    **the record of one answer** in full (every signature, version and source, sealed download); the **audit trail** (every create, edit, back-to-draft, send, approve, changes asked + note, delete, source
     added/removed, expert change, publish, rollback, offline; who and when; filter; Show all; Download CSV).
     The topic editor shows that topic's own history.
   - *Publish*: live version + link, publish (first shows what visitors will hear differently, word by word, and the
     test result), version history with "Make live", "What changed between two versions", an approval report per version
     (paid), the agent **on your own website** (paid; one script line, `theme/assets/as-widget.js`, only on the websites
-    listed), take offline.
+    listed; own colour, text only), the **results page for a sponsor** (paid), take offline.
 - **Review** (`#review`): the expert's queue, English and French side by side, approve or ask for changes in place.
 
 **Rules that keep the expert in charge**
@@ -79,6 +89,8 @@ demo content is three invented guides to Montréal restaurants; the studio works
 - Every public path (talk page, website widget, landing) goes through `Guard.speakable`: withdrawn answers, answers past
   their "check again by" date and anything never approved stay silent, also after a rollback.
 - With a second approver, an answer needs both approvals. The second approver reads everything, can't edit or publish.
+- A **compliance reviewer** (paid) can comment and block exact words, for the next version or at once. They can't approve,
+  edit or publish, and only they can lift a block (`server_code/Compliance.py`).
 - Once an expert is invited, only they can approve; with no expert the owner approves, marked "owner, no expert yet".
 - Experts edit and approve but can't publish or delete; viewers (demo agents) only look.
 - The live face only ever speaks what the server sends it: approved words, or (if the owner switched gap answers on)

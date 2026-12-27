@@ -83,7 +83,8 @@ def get_landing():
             continue
         view = public_view(a, snap, st)
         view["samples"] = [{"q_en": t["question_en"], "a_en": t["answer_en"], "q_fr": t["question_fr"],
-                            "a_fr": t["answer_fr"], "by": t.get("approved_by") or ""}
+                            "a_fr": t["answer_fr"], "by": t.get("approved_by") or "",
+                            "proof": [a["slug"], a["live_version"], Guard.snap_fp(t)]}
                            for t in (snap.get("topics") or [])[:3]]
         out.append(view)
     return {"guides": out, "example": example(app_tables.agents.get(slug=out[0]["slug"])) if out else None}

@@ -185,6 +185,14 @@ tools/                     check.py, assets.py, build_icons.py, make_icons.py, u
     fake microphone plays a Windows-voice question, real Whisper on the CPU); `--shots DIR` photographs the live
     state. The real GPU face is checked by hand (pc/README.md).
 
+- **Round 2 (2026-12-26)**, one server module per idea, each with a docstring: `Trail.py` (record of one answer) + `Seal.py`
+  (HMAC seal, `#check`), `Inbox.py` (groups, `settle`), `Privacy.py` (mask, retention, the only place that writes `asks`),
+  `RedTeam.py`, `Results.py` (small numbers hidden), `Interviews.py` + `theme/assets/as-hear.js`, `Handover.py` (contact,
+  urgent and person word rules), `Say.py` (pronunciation; `AS.sayAs` in as-face.js is its twin, keep both alike),
+  `Compliance.py` (blocks live in `signoffs`, read through `Guard.standing`). The contact counts at once; pronunciation goes
+  live with a version. New CSS uses the prefix `rq-` at the end of app.css, with the print rules.
+- A question asked on *Try it* sets `page.stale`, so the next tab loads fresh data.
+
 ## Recipes
 
 - **New table or column:** `db_schema` in anvil.yaml (same shape as the existing tables, `client: none`), then add it

@@ -33,6 +33,7 @@ class Try(TryTemplate):
 
     @handle("chat", "asked")
     def chat_asked(self, reply, **event_args):
+        self.page.stale = True
         text = KIND.get(reply.get("kind"), "")
         if reply.get("kind") == "answer" and reply.get("question"):
             text += ": “%s”" % reply["question"]

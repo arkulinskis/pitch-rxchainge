@@ -24,6 +24,7 @@ class Agent(AgentTemplate):
         self.agent_id = args[0] if args else ""
         self.tab = args[1] if len(args) > 1 and args[1] in TABS else "overview"
         self.data: dict = {}
+        self.stale = False      # a question was asked on the Try tab: the other tabs load fresh data
         self.station = ""       # the station chosen on the Topics tab, kept while the tab is redrawn
         self.missing.visible = False
         self.reload()
@@ -62,7 +63,12 @@ class Agent(AgentTemplate):
 
     # ---- tabs
     def tab_click(self, event):
-        self.show_tab(event.currentTarget.getAttribute("data-tab"))
+        name = event.currentTarget.getAttribute("data-tab")
+        if self.stale:
+            self.stale = False
+            self.reload(name)
+        else:
+            self.show_tab(name)
 
     def show_tab(self, name):
         self.tab = name if name in TABS else "overview"

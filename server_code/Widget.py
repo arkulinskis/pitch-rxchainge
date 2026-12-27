@@ -165,7 +165,7 @@ def widget_ask(**kw):
     lang = Engine.lang_of(question, unsure="fr" if body.get("lang") == "fr" else "en")   # answer in the language they typed
     r = Talk.answer(question, lang, snap, snap.get("expert_name") or "", a["domain"] or "", a["live_version"] or 0)
     Privacy.log(a, question, r, a["live_version"], "widget")
-    return _reply(200, {"ok": True, "text": r["text"], "by": r["by"], "kind": r["kind"], "lang": r["lang"], "person": r["person"],
+    return _reply(200, {"ok": True, "text": r["text"], "by": r["by"], "kind": r["kind"], "lang": r["lang"], "person": r["person"], "urgent": r.get("sub") == "urgent" or bool(r.get("urgent")),
                         "proof": "#proof/%s/%d/%s" % (a["slug"], a["live_version"], r["fp"]) if r["kind"] == "answer" else ""})
 
 

@@ -111,7 +111,7 @@ class Message(MessageTemplate):
         if proof:
             state.set_attr(self.proof_link, "href", router.href("proof", *proof))
             anvil.js.get_dom_node(self.proof_text).textContent = T["fr" if self.lang == "fr" else "en"]["proof"]
-        self._reach(it.get("person") or {}, it.get("kind") == "handover")
+        self._reach(it.get("person") or {}, bool(it.get("urgent")))
         self._open(bool(it.get("why_open")))
 
     def _reach(self, c, urgent):

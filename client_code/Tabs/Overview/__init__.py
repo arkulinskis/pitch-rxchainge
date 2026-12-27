@@ -49,6 +49,18 @@ class Overview(OverviewTemplate):
                 a["second_name"], (", " + a["second_title"]) if a["second_title"] else "")
         else:
             self.second_line.text = "None. For rules that ask for two pairs of eyes, a second person approves after the expert."
+        self.reviewer_button.visible = d["is_owner"] and d["ledger"]
+        self.reviewer_button.text = "Change the compliance reviewer" if a["has_reviewer"] else "Add a compliance reviewer"
+        if a["has_reviewer"]:
+            self.reviewer_line.text = "%s%s. Reads everything, can comment and can block. Can't approve or edit." % (
+                a["reviewer_name"], (", " + a["reviewer_title"]) if a["reviewer_title"] else "")
+        else:
+            self.reviewer_line.text = "None. They read every answer and can block one, but never approve or edit."
+        c = a["contact"]
+        self.contact_button.visible = d["is_owner"]
+        self.contact_button.text = "Change it" if c["set"] else "Say who visitors can reach"
+        self.contact_line.text = ("Visitors who ask for a person, or whose words sound urgent, get %s." % ", ".join(x for x in (c["name"], c["phone"], c["email"], c["link"]) if x)
+                                  if c["set"] else "Nobody yet. A visitor who asks for a person is told that nobody is there.")
         self.months_dd.items = MONTHS
         self.months_dd.selected_value = a["review_months"]
         self.months_dd.enabled = d["can_edit"] and d["ledger"]
@@ -84,7 +96,22 @@ class Overview(OverviewTemplate):
         from ...Dialogs.ExpertDialog import ExpertDialog
         if not self.page.data["agent"]["has_second"] and not lifetime.gate("A second approver"):
             return
-        if alert(ExpertDialog(agent_id=self.page.agent_id, agent=self.page.data["agent"], second=True), buttons=[], role="app-dialog"):
+        if alert(ExpertDialog(agent_id=self.page.agent_id, agent=self.page.data["agent"], seat="second"), buttons=[], role="app-dialog"):
+            self.page.reload()
+
+    @handle("reviewer_button", "click")
+    def reviewer_button_click(self, **event_args):
+        from ...Dialogs.ExpertDialog import ExpertDialog
+        if not self.page.data["agent"]["has_reviewer"] and not lifetime.gate("A compliance reviewer"):
+            return
+        if alert(ExpertDialog(agent_id=self.page.agent_id, agent=self.page.data["agent"], seat="reviewer"), buttons=[], role="app-dialog"):
+            self.page.reload()
+
+    @handle("contact_button", "click")
+    def contact_button_click(self, **event_args):
+        from ...Dialogs.ContactDialog import ContactDialog
+        if alert(ContactDialog(agent_id=self.page.agent_id, contact=self.page.data["agent"]["contact"]), buttons=[], role="app-dialog", large=True):
+            state.toast("Saved. It counts from now on.", "ok")
             self.page.reload()
 
     @handle("months_dd", "change")

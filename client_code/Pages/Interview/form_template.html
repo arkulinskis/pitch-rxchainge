@@ -1,0 +1,44 @@
+<anvil-form layout="Agent_Studio.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap rq-page rq-iv">
+      <a class="ag-back" anvil:name="back_link"><i class="ic ic-back"></i><span>Back to the topics</span></a>
+      <anvil-component type="Label" name="title" prop:role='["page-title"]'></anvil-component>
+      <p class="tb-lead">Answer the way you would tell a colleague. Each answer you keep becomes a draft. Nobody hears it until it is approved.</p>
+      <div class="rq-iv-how">
+        <div class="ui-seg" role="group" aria-label="Language of the interview">
+          <button type="button" data-lang="en" anvil:name="l_en" anvil:on-dom:click="self.lang_click">English</button>
+          <button type="button" data-lang="fr" anvil:name="l_fr" anvil:on-dom:click="self.lang_click">Français</button>
+        </div>
+        <anvil-component type="Label" name="count" prop:role='["fine-print"]'></anvil-component>
+      </div>
+      <div class="rq-iv-card" anvil:name="card">
+        <anvil-component type="Label" name="why" prop:role='["fine-print"]'></anvil-component>
+        <label class="ui-field"><span>Question</span><anvil-component type="TextBox" name="q_box" prop:role='["rq-iv-q"]'></anvil-component></label>
+        <label class="ui-field"><span>Your answer</span><anvil-component type="TextArea" name="a_box" prop:height="190" prop:placeholder="Type here, or use your voice"></anvil-component></label>
+        <anvil-component type="Label" name="hearing" prop:role='["rq-hearing"]'></anvil-component>
+        <div class="ui-row rq-iv-go">
+          <button type="button" class="ui-btn" anvil:name="mic" anvil:on-dom:click="self.mic_click" aria-pressed="false"><i class="ic ic-mic"></i><span anvil:name="mic_text">Use my voice</span></button>
+          <span class="ui-spacer"></span>
+          <anvil-component type="Button" name="skip_button" prop:text="Skip" prop:role='["btn", "btn-ghost"]'></anvil-component>
+          <anvil-component type="Button" name="keep_button" prop:text="Keep as a draft" prop:role='["btn", "btn-primary", "ic-check"]'></anvil-component>
+        </div>
+        <div class="rq-consent" anvil:name="consent">
+          <h2 class="tb-h3">Where your voice goes</h2>
+          <anvil-component type="Label" name="consent_text"></anvil-component>
+          <div class="ui-row">
+            <anvil-component type="Button" name="yes_button" prop:text="Use my voice" prop:role='["btn", "btn-primary"]'></anvil-component>
+            <anvil-component type="Button" name="no_button" prop:text="I'll type" prop:role='["btn"]'></anvil-component>
+          </div>
+        </div>
+        <anvil-component type="Label" name="voice_note" prop:role='["fine-print"]'></anvil-component>
+      </div>
+      <div class="ui-empty" anvil:name="done">
+        <i class="ic ic-check"></i>
+        <h2 anvil:name="done_h">That's all for now</h2>
+        <anvil-component type="Label" name="done_text" prop:role='["muted"]'></anvil-component>
+        <a class="ui-btn primary" anvil:name="done_link">See the drafts</a>
+      </div>
+      <div class="ui-empty" anvil:name="missing"><i class="ic ic-lock"></i><h2>Only the expert or the owner can do the interview</h2><a class="ui-btn" href="#studio">Back to the studio</a></div>
+    </div>
+  </anvil-block>
+</anvil-form>

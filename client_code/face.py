@@ -35,6 +35,11 @@ def options(key):
     return [str(x) for x in _engine().OPTIONS[key]]
 
 
+def say_as(text, lang, items):
+    """The text for the voice, with the agent's pronunciation list (the written words stay as they are)."""
+    return str(_engine().sayAs(text or "", lang, items or []))
+
+
 def speech_ok():
     return bool(_engine().speechOK())
 

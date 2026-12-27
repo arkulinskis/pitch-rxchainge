@@ -81,9 +81,10 @@ def keep_answer(agent_id, item):
         if n >= 200:
             return C.fail("An agent can hold 200 topics. Merge or delete some first.")
         kw = C.text(item.get("keywords"), 200) or Engine.keywords_for(question, other)
+        texts: dict = {"question_" + lang: question, "question_" + ("en" if lang == "fr" else "fr"): other, "answer_" + lang: text,
+                       "answer_" + ("en" if lang == "fr" else "fr"): ""}
         t = app_tables.topics.add_row(agent=a, status="draft", review_note="", approved_by="", position=n, used=[title], updated=C.now(), is_demo=False,
-                                      keywords=kw, **{"question_" + lang: question, "question_" + ("en" if lang == "fr" else "fr"): other, "answer_" + lang: text,
-                                                      "answer_" + ("en" if lang == "fr" else "fr"): ""})
+                                      keywords=kw, **texts)
     Audit.log(a, "interview", who, t, "Kept from an interview (%s), as a draft." % ("French" if lang == "fr" else "English"))
     line = "%s\n%s" % (question, text)
     s = next((x for x in app_tables.sources.search(agent=a, title=title)), None)

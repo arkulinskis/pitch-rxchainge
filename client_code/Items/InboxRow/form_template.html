@@ -1,0 +1,11 @@
+<div class="rq-in">
+  <div class="rq-in-h">
+    <anvil-component type="Label" name="theme" prop:role='["rq-in-t"]'></anvil-component>
+    <anvil-component type="Label" name="meta" prop:role='["fine-print"]'></anvil-component>
+  </div>
+  <anvil-component type="RepeatingPanel" name="ask_panel" prop:item_template="Agent_Studio.Items.InboxAsk" prop:role='["rq-asks"]'></anvil-component>
+  <div class="ui-row gr-actions" anvil:name="actions">
+    <anvil-component type="Button" name="dismiss_button" prop:text="Dismiss" prop:role='["btn", "btn-ghost", "btn-sm"]'></anvil-component>
+    <anvil-component type="Button" name="make_button" prop:text="Write one answer" prop:role='["btn", "btn-sm", "ic-plus"]'></anvil-component>
+  </div>
+</div>

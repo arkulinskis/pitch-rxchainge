@@ -1,0 +1,25 @@
+<div class="ui ex-dialog rq-contact">
+  <h2 class="dlg-h">When a person is needed</h2>
+  <p class="muted">The agent always says it is an AI. When somebody asks for a person, or the words sound urgent, it steps aside and gives what you write here. It counts at once, without publishing.</p>
+  <div class="ui-stack">
+    <label class="ui-field"><span>Who <em>(a name or a team)</em></span><anvil-component type="TextBox" name="name_box" prop:placeholder="The front desk"></anvil-component></label>
+    <div class="bi">
+      <label class="ui-field"><span>Phone</span><anvil-component type="TextBox" name="phone_box" prop:type="tel" prop:placeholder="+1 514 555 0100"></anvil-component></label>
+      <label class="ui-field"><span>Email</span><anvil-component type="TextBox" name="email_box" prop:type="email" prop:placeholder="help@example.com"></anvil-component></label>
+    </div>
+    <label class="ui-field"><span>Web page</span><anvil-component type="TextBox" name="link_box" prop:placeholder="example.com/contact"></anvil-component></label>
+    <div class="bi">
+      <label class="ui-field"><span>When they answer <em>English</em></span><anvil-component type="TextBox" name="hours_en_box" prop:placeholder="Weekdays from 9 to 5."></anvil-component></label>
+      <label class="ui-field" lang="fr"><span>Heures <em>français</em></span><anvil-component type="TextBox" name="hours_fr_box" prop:placeholder="En semaine, de 9 h à 17 h."></anvil-component></label>
+    </div>
+    <h3 class="tb-h3 rq-urgent-h">If it sounds urgent</h3>
+    <label class="ui-field"><span>Number to call <em>(the right one for your visitors: you decide)</em></span><anvil-component type="TextBox" name="urgent_box" prop:placeholder="For example your on-call line"></anvil-component></label>
+    <label class="ui-field"><span>Your own urgent words <em>(one per line, on top of the usual ones in English and French)</em></span><anvil-component type="TextArea" name="words_box" prop:height="70"></anvil-component></label>
+    <p class="muted small">Word rules miss things. Don't use this agent as the only way to reach help.</p>
+    <anvil-component type="Label" name="message" prop:role='["msg-error"]' prop:visible="false"></anvil-component>
+    <div class="ui-row end">
+      <anvil-component type="Button" name="cancel_button" prop:text="Cancel" prop:role='["btn", "btn-ghost"]'></anvil-component>
+      <anvil-component type="Button" name="save_button" prop:text="Save" prop:role='["btn", "btn-primary", "ic-check"]'></anvil-component>
+    </div>
+  </div>
+</div>

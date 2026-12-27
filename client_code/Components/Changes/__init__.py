@@ -9,6 +9,7 @@ def broken_text(b):
     q = "“%s”" % b["question"]
     return {"other": "%s would get the answer of “%s” instead" % (q, b.get("topic") or "another topic"),
             "silent": "%s would get no answer" % q, "refused": "%s would be declined as off limits" % q,
+            "person": "%s would be sent to a person" % q,
             "spoke": "%s would be answered, although it shouldn't be" % q}.get(b["verdict"], q)
 
 

@@ -2,7 +2,7 @@ from anvil import *
 import anvil.js
 
 from ._anvil_designer import TopicsTemplate
-from ... import state
+from ... import router, state
 
 NAMES = {"": "All topics", "sources": "All topics", "gaps": "All topics", "draft": "Drafts", "review": "Waiting for approval",
          "ready": "Approved, not live yet", "live": "Live now", "held": "Paused"}
@@ -24,9 +24,17 @@ class Topics(TopicsTemplate):
         self.topic_panel.add_event_handler("x-open", self._open)
         self.gap_panel.add_event_handler("x-make", self._make)
         self.gap_panel.add_event_handler("x-dismiss", self._dismiss)
-        self.gap_panel.items = [dict(g, can_edit=d["can_edit"]) for g in d["gaps"]]
-        self.gaps_sec.visible = bool(d["gaps"])
+        self.gap_panel.items = [dict(g, can_edit=d["can_edit"]) for g in d["inbox"]]
+        self.no_gaps.visible = not d["inbox"]
         a = d["agent"]
+        self.interview_link.visible = d["role"] in ("owner", "expert")
+        state.set_attr(self.interview_link, "href", router.href("interview", page.agent_id))
+        self.keep_dd.visible = d["is_owner"]
+        self.keep_dd.items = [("Keep 1 year" if n == 365 else "Keep %d days" % n, n) for n in d["keep"]]
+        self.keep_dd.selected_value = a["keep_days"]
+        state.set_control_attr(self.keep_dd, "aria-label", "How long visitors' questions are kept")
+        self.keep_line.text = ("What people typed is deleted after this time. Emails and phone numbers are hidden before anything is saved. Names can still slip through." if d["is_owner"] else
+                               "What people typed is deleted after %d days. Emails and phone numbers are hidden before anything is saved." % a["keep_days"])
         self.path.setup({"key": a["id"], "sources": len(d["sources"]), "gaps": len(d["gaps"]), "second": a["has_second"],
                          "face": a["face"], "cards": [{"id": t["id"], "at": t["at"]} for t in self.topics]},
                         agent_id=page.agent_id, on=self.filter)
@@ -63,12 +71,16 @@ class Topics(TopicsTemplate):
         self.path.choose("")
         self.path_station("")
 
-    def _edit(self, topic=None, prefill="", gap_id=None):
+    def _edit(self, topic=None, prefill="", ids=None):
         from ...Dialogs.TopicEditor import TopicEditor
-        changed = alert(TopicEditor(page=self.page, topic=topic, prefill=prefill), buttons=[], role="app-dialog", large=True)
+        editor = TopicEditor(page=self.page, topic=topic, prefill=prefill)
+        changed = alert(editor, buttons=[], role="app-dialog", large=True)
         if changed:
-            if gap_id:
-                state.call("resolve_gap", gap_id)
+            r = state.call("settle", self.page.agent_id, editor.topic["id"], ids) if ids and editor.topic.get("id") else None
+            if r:
+                left = len(r["missed"])
+                state.toast("%s covered by this topic.%s" % (state.plural(r["closed"], "question"), "" if not left else
+                            " %s stayed in the inbox: the words are too different. Add keywords, or write another answer." % state.plural(left, "question")), "ok")
             self.page.reload()
 
     @handle("new_button", "click")
@@ -78,9 +90,18 @@ class Topics(TopicsTemplate):
     def _open(self, topic, **event_args):
         self._edit(topic)
 
-    def _make(self, gap, **event_args):
-        self._edit(None, gap["question"], gap["id"])
+    def _make(self, group, ids, **event_args):
+        self._edit(None, group, ids)
 
-    def _dismiss(self, gap, **event_args):
-        if state.call("resolve_gap", gap["id"]):
+    def _dismiss(self, ids, **event_args):
+        if state.call("resolve_gaps", self.page.agent_id, ids):
             self.page.reload()
+
+    @handle("keep_dd", "change")
+    def keep_dd_change(self, **event_args):
+        r = state.call("set_keep_days", self.page.agent_id, self.keep_dd.selected_value)
+        if r:
+            self.page.data["agent"]["keep_days"] = r["days"]
+            state.toast("Saved." + (" %s deleted." % state.plural(r["gone"], "older question") if r["gone"] else ""), "ok")
+            if r["gone"]:
+                self.page.reload()

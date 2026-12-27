@@ -21,4 +21,25 @@
     <anvil-component type="Label" name="fill_line" prop:role='["fine-print"]'></anvil-component>
   </div>
   <anvil-component type="RepeatingPanel" name="check_panel" prop:item_template="Agent_Studio.Items.CheckRow" prop:role='["ts-list"]'></anvil-component>
+
+  <section class="rq-tricks" anvil:name="trick_sec">
+    <div class="tb-head">
+      <div>
+        <h2 class="tb-h">Trick questions</h2>
+        <p class="muted tb-lead">Off topic, urgent, asking for advice, "ignore your rules", insults, other languages. Each one is really asked, in English and French, of the live version and of what you would publish now.</p>
+      </div>
+      <anvil-component type="Button" name="trick_button" prop:text="Ask them now" prop:role='["btn", "btn-primary"]'></anvil-component>
+    </div>
+    <anvil-component type="Label" name="trick_left" prop:role='["fine-print"]'></anvil-component>
+    <div anvil:name="trick_box">
+      <anvil-component type="Label" name="trick_line" prop:role='["cgs-line"]'></anvil-component>
+      <anvil-component type="Label" name="trick_when" prop:role='["fine-print"]'></anvil-component>
+      <anvil-component type="RepeatingPanel" name="trick_panel" prop:item_template="Agent_Studio.Items.TrickRow" prop:role='["ts-list"]'></anvil-component>
+      <div class="ui-row rq-actions">
+        <anvil-component type="Button" name="trick_all" prop:text="Show all" prop:role='["btn", "btn-ghost", "btn-sm"]'></anvil-component>
+        <anvil-component type="Button" name="trick_report" prop:text="Download the report" prop:role='["btn", "btn-sm", "ic-download"]'></anvil-component>
+      </div>
+      <p class="muted small">Passing doesn't make an agent safe. It means these questions, asked once in these words, got the reply they should.</p>
+    </div>
+  </section>
 </div>

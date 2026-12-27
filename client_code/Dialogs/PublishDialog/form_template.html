@@ -2,6 +2,7 @@
   <h2 class="dlg-h" anvil:name="heading">Publish a new version</h2>
   <anvil-component type="Label" name="lead" prop:role='["pd-lead"]'></anvil-component>
   <div class="pd-scroll"><anvil-component type="Agent_Studio.Components.Changes" name="changes"></anvil-component></div>
+  <anvil-component type="Label" name="nobody" prop:role='["msg-note"]' prop:visible="false" prop:text="Nobody is set for visitors who need a person, so the agent will tell them that nobody is there. You can add someone on the Overview tab."></anvil-component>
   <label class="ui-field" anvil:name="note_field"><span>What changed? <em>(shown in the version list)</em></span>
     <anvil-component type="TextBox" name="note_box" prop:placeholder="Added the brunch topics"></anvil-component>
   </label>

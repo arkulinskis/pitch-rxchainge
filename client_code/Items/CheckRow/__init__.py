@@ -3,7 +3,7 @@ from anvil import *
 from ._anvil_designer import CheckRowTemplate
 from ... import state
 
-SHORT = {"pass": "Right", "other": "Wrong answer", "silent": "No answer", "spoke": "Answers it", "refused": "Declines"}
+SHORT = {"pass": "Right", "other": "Wrong answer", "silent": "No answer", "spoke": "Answers it", "refused": "Declines", "person": "Sends to a person"}
 
 
 def _show(label, r):
@@ -33,6 +33,8 @@ class CheckRow(CheckRowTemplate):
         elif n["verdict"] == "silent":
             self.problem.text = ("The answer is paused: approve it again." if n["kind"] == "held" else
                                  "Nothing approved fits. Approve the topic, or add these words to its keywords.")
+        elif n["verdict"] == "person":
+            self.problem.text = "The words sound urgent or ask for a person, so the agent steps aside. Write the question another way, or accept it."
         elif n["verdict"] == "refused":
             self.problem.text = "An off-limits subject on the Knowledge tab catches this question."
         else:

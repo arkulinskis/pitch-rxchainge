@@ -40,6 +40,8 @@
   <label class="ui-field te-months" anvil:name="months_box"><span>This approval lasts <em>(then the agent stops saying it until somebody checks it again)</em></span>
     <anvil-component type="DropDown" name="months_dd"></anvil-component>
   </label>
+  <anvil-component type="Agent_Studio.Components.Compliance" name="comp"></anvil-component>
+  <anvil-component type="Agent_Studio.Components.Compliance" name="comp_live"></anvil-component>
   <div class="te-stop" anvil:name="stop_box">
     <anvil-component type="Label" name="stop_line" prop:role='["fine-print"]'></anvil-component>
     <anvil-component type="Button" name="stop_button" prop:text="Stop saying it now" prop:role='["btn", "btn-danger", "btn-sm"]'></anvil-component>

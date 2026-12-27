@@ -945,7 +945,7 @@ name: Agent Studio
 native_deps:
   head_html: |
     <link rel="stylesheet" href="_/theme/nd.css?v=5bbedab50d">
-    <script defer src="_/theme/nd-stage.js?v=001b9dac4b"></script>
+    <script defer src="_/theme/nd-stage.js?v=e8e42a9000"></script>
     <script defer src="_/theme/as-nd.js"></script>
     <script src="_/theme/legal-kit.js?v=b1334c1842"></script>
     <!-- seo:start (APP_MAKER/seo: edit seo/apps/pitchrxchainge.json and run seo.py, not here) -->
@@ -1004,8 +1004,9 @@ native_deps:
     <!-- Prepsto feedback panel: every "Submit feedback" link and button opens it (it is the only feedback channel). No floating button, no cookies, nothing loads until it is opened. Codes: APP_MAKER/prepsto-links.json -->
     <script src="https://prepsto.com/_/theme/widget.js" data-prepsto="strzmf4" data-button="false" data-label="Submit feedback" async></script>
     <link rel="stylesheet" href="_/theme/icons.css?v=10cde6d0ea">
-    <link rel="stylesheet" href="_/theme/app.css?v=1433dba203">
-    <script src="_/theme/as-face.js?v=4322e29876"></script>
+    <link rel="stylesheet" href="_/theme/app.css?v=75a9161eb9">
+    <script src="_/theme/as-face.js?v=b7e77b372c"></script>
+    <script src="_/theme/as-hear.js?v=0a085898f8"></script>
     <script src="_/theme/as-live.js?v=e956958937"></script>
     <script src="_/theme/app-kit.js?v=7da6cc005e"></script>
 package_name: Agent_Studio

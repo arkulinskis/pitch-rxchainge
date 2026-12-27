@@ -4,8 +4,8 @@ from ._anvil_designer import ChangeRowTemplate
 
 KIND = {"added": ("New", "badge-good"), "removed": ("Gone", "badge-bad"), "changed": ("Reworded", "badge-brand"),
         "about": ("Agent", "badge-brand"), "withdrawn": ("Stays silent", "badge-bad"), "expired": ("Stays silent", "badge-warn"),
-        "unapproved": ("Stays silent", "badge-bad")}
-WHY = {"withdrawn": "An approver withdrew these words.", "expired": "Past its check date. Approve it again and it speaks."}
+        "blocked": ("Blocked", "badge-bad"), "unapproved": ("Stays silent", "badge-bad")}
+WHY = {"blocked": "The compliance reviewer blocked these words.", "withdrawn": "An approver withdrew these words.", "expired": "Past its check date. Approve it again and it speaks."}
 
 
 class ChangeRow(ChangeRowTemplate):

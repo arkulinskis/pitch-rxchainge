@@ -50,7 +50,7 @@
     await until(() => btn('Publish now') || btn('Publish anyway'), 'publish dialog', 40000); (btn('Publish now') || btn('Publish anyway')).click();
     await until(() => !dialog() && $('.vr'), 'published', 40000);
     await tab('topics'); await approve(5);
-    window.SEED = { studio: '#studio', demo: demo, agent: own, topics: own + '/topics', tests: own + '/tests', publish: own + '/publish', trust: own + '/trust', demo_topics: demo.split('/').slice(0, 2).join('/') + '/topics' };
+    window.SEED = { studio: '#studio', demo: demo, agent: own, topics: own + '/topics', tests: own + '/tests', publish: own + '/publish', trust: own + '/trust', interview: own.replace('#agent', '#interview'), look: own + '/look', overview: own + '/overview', try: own + '/try', demo_topics: demo.split('/').slice(0, 2).join('/') + '/topics' };
     return window.SEED;
   } catch (e) {
     return { error: String(e && e.message || e) };

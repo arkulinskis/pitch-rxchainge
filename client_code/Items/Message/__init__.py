@@ -2,7 +2,7 @@ from anvil import *
 import anvil.js
 
 from ._anvil_designer import MessageTemplate
-from ... import state
+from ... import router, state
 
 MONTHS_FR = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."]
 T: dict = {
@@ -19,7 +19,8 @@ T: dict = {
            "gen_never": "Approved answers are always used first, word for word.",
            "gen_open_v": "No approved topic fits closely enough, so an AI model answered. It may use the sources, tools and general knowledge",
            "held": "Why it's paused", "held_v": "An answer exists, but its approval ended or was withdrawn. It isn't repeated until somebody approves it again",
-           "tools": "Checked"},
+           "tools": "Checked", "proof": "See the record of this answer", "call": "Call %s", "urgent": "Urgent: call %s",
+           "hand": "Why it stepped aside", "hand_v": "Somebody asked for a person, or the words sounded urgent. Rules decide that, not the AI, and they can miss things"},
     "fr": {"btn": "Pourquoi cette réponse?", "hide": "Masquer les détails", "topic": "Sujet reconnu",
            "by": "Approuvé par", "ver": "Répond à partir de", "vnum": "Version publiée %d",
            "preview": "Aperçu : approuvé, pas encore publié", "src": "Rédigé à partir de",
@@ -35,7 +36,8 @@ T: dict = {
            "gen_never": "Les réponses approuvées passent toujours en premier, mot pour mot.",
            "gen_open_v": "Aucun sujet approuvé ne correspond assez : un modèle d'IA a répondu. Il peut utiliser les sources, des outils et ses connaissances générales",
            "held": "Pourquoi une pause", "held_v": "Une réponse existe, mais son approbation a pris fin ou a été retirée. Elle n'est pas répétée avant une nouvelle approbation",
-           "tools": "Vérifié"},
+           "tools": "Vérifié", "proof": "Voir le dossier de cette réponse", "call": "Appeler le %s", "urgent": "Urgent : appelez le %s",
+           "hand": "Pourquoi il se retire", "hand_v": "On a demandé une personne, ou les mots semblaient urgents. Ce sont des règles qui décident, pas l'IA, et elles peuvent se tromper"},
 }
 
 
@@ -73,6 +75,8 @@ def receipt(why, lang):
                  (L["ver"], ver)]
     elif k == "held":
         lines = [(L["held"], L["held_v"]), (L["next"], L["next_v"] % (why.get("expert") or L["next_team"])), (L["ver"], ver)]
+    elif k == "handover":
+        lines = [(L["hand"], L["hand_v"])]
     elif k == "generated":
         lines = [(L["gen"], L["gen_open_v"] if why.get("mode") == "open" else L["gen_v"]),
                  (L["tools"], " · ".join(why.get("tools") or [])),
@@ -92,6 +96,7 @@ class Message(MessageTemplate):
         self.bubble.classes["me"] = it["who"] == "me"
         self.bubble.classes["agent"] = it["who"] != "me"
         self.bubble.classes["soft"] = it.get("kind") in ("unknown", "refused", "held", "error")
+        self.bubble.classes["rq-hand"] = it.get("kind") == "handover"
         self.bubble.classes["gen"] = it.get("kind") == "generated"
         self.bubble.classes["pending"] = it.get("kind") == "pending"
         self.lang = it.get("lang") or "en"
@@ -101,7 +106,29 @@ class Message(MessageTemplate):
                 "gen_never" if it.get("kind") == "generated" else "never"]})
         self.why_panel.items = lines
         self.why_btn.visible = bool(lines)
+        proof = it.get("proof")
+        self.proof_link.visible = bool(proof)
+        if proof:
+            state.set_attr(self.proof_link, "href", router.href("proof", *proof))
+            anvil.js.get_dom_node(self.proof_text).textContent = T["fr" if self.lang == "fr" else "en"]["proof"]
+        self._reach(it.get("person") or {}, it.get("kind") == "handover")
         self._open(bool(it.get("why_open")))
+
+    def _reach(self, c, urgent):
+        """The person to contact, as things to press. Everything comes checked from Handover.save_contact."""
+        L: dict = T["fr" if self.lang == "fr" else "en"]
+        tel = lambda x: "tel:" + "".join(ch for ch in x.split("ext")[0].split("poste")[0].split("#")[0] if ch.isdigit() or ch == "+")  # noqa: E731
+        up = c.get("urgent_phone") or ""
+        rows = (("urgent", up if urgent else "", L["urgent"] % up, tel(up)), ("phone", c.get("phone"), L["call"] % c.get("phone"), tel(c.get("phone") or "")),
+                ("email", c.get("email"), c.get("email"), "mailto:%s" % c.get("email")),
+                ("link", c.get("link"), (c.get("link") or "").split("://")[-1].rstrip("/"), c.get("link")))
+        for key, there, text, href in rows:
+            node = getattr(self, "r_" + key)
+            node.visible = bool(there)
+            if there:
+                state.set_attr(node, "href", href)
+                anvil.js.get_dom_node(getattr(self, "r_%s_t" % key)).textContent = text
+        self.reach.visible = any(r[1] for r in rows)
 
     def _open(self, on):
         self.why_box.visible = on

@@ -61,12 +61,14 @@ def groups(rows):
         if best is None:
             best = {"core": set(cs), "q": {}, "words": {}}
             out.append(best)
-        item = best["q"].get(key)
-        if item is None:
-            item = best["q"][key] = {"text": text, "lang": r["lang"] or "en", "count": 0, "ids": [], "when": C.iso(r["created"]) or "", "modes": [], "reply": ""}
+        qs: dict = best["q"]  # type: ignore
+        words: dict = best["words"]  # type: ignore
+        item: dict = qs.get(key) or {}
+        if not item:
+            item = qs[key] = {"text": text, "lang": r["lang"] or "en", "count": 0, "ids": [], "when": C.iso(r["created"]) or "", "modes": [], "reply": ""}
             for w in dict.fromkeys(re.findall(r"\w+", _bare(text).lower())):
                 if Engine.strip_accents(w) not in Engine.STOP and len(w) > 2:
-                    best["words"][w] = best["words"].get(w, 0) + 1
+                    words[w] = words.get(w, 0) + 1
         item["count"] += 1
         item["ids"].append(r.get_id())
         item["when"] = max(item["when"], C.iso(r["created"]) or "")
@@ -75,16 +77,16 @@ def groups(rows):
         item["reply"] = item["reply"] or col(r, "reply")
     done = []
     for g in out:
-        qs = sorted(g["q"].values(), key=lambda x: (-x["count"], x["when"]))
-        words = sorted(g["words"].items(), key=lambda kv: (-kv[1], kv[0]))
-        first = lambda lang: next((x["text"] for x in sorted(qs, key=lambda x: "[" in x["text"]) if x["lang"] == lang), "")  # noqa: E731
+        asked = sorted(g["q"].values(), key=lambda x: (-x["count"], x["when"]))
+        by_count = sorted(g["words"].items(), key=lambda kv: (-kv[1], kv[0]))
+        first = lambda lang: next((x["text"] for x in sorted(asked, key=lambda x: "[" in x["text"]) if x["lang"] == lang), "")  # noqa: E731
         kw: list = []
-        for x in qs:
+        for x in asked:
             kw += [t for t in Engine.tokens(_bare(x["text"])) if t not in kw]
-        ids = [i for x in qs for i in x["ids"]]
-        done.append({"theme": ", ".join(w for w, n in words[:3]) or "other", "count": len(ids), "questions": qs[:20], "ids": ids[:200],
+        ids = [i for x in asked for i in x["ids"]]
+        done.append({"theme": ", ".join(w for w, n in by_count[:3]) or "other", "count": len(ids), "questions": asked[:20], "ids": ids[:200],
                      "example": first("en"), "example_fr": first("fr"), "keywords": " ".join(kw)[:190].rsplit(" ", 1)[0] if len(" ".join(kw)) > 190 else " ".join(kw),
-                     "langs": sorted(set(x["lang"] for x in qs)), "when": max(x["when"] for x in qs)})
+                     "langs": sorted(set(x["lang"] for x in asked)), "when": max(x["when"] for x in asked)})
     done.sort(key=lambda c: (-c["count"], c["theme"]))
     return done
 

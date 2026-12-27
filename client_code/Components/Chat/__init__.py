@@ -14,7 +14,10 @@ UI_TEXT = {
            "unreviewed": "Not yet reviewed by {e}", "unreviewed_none": "Not yet reviewed",
            "live_start": "Start live face", "live_wait": "Connecting", "live_end": "End live face", "live_dot": "Live",
            "tap": "Tap for sound", "mic": "Hold to speak", "sound_on": "Sound on", "sound_off": "Sound off",
-           "voice_on": "Voice on", "voice_off": "Voice off",
+           "voice_on": "Voice on", "voice_off": "Voice off", "ai": "AI agent, not a person", "person": "Talk to a person",
+           "person_q": "I want to talk to a person.", "intro": "Before we start: I'm an AI agent, not a person.",
+           "keep": "Questions are kept {d} days, then deleted. Emails and phone numbers are hidden before anything is saved.",
+           "keep_demo": "This is a demo: what you type can be read by anyone looking at it, for {d} days. Emails and phone numbers are hidden.",
            "note_live": "Live video. Hold the microphone to speak, or type.",
            "note_live_nomic": "Live video. Type your question.",
            "note_ended": "The live session ended. Start it again any time.",
@@ -28,7 +31,10 @@ UI_TEXT = {
            "unreviewed": "Pas encore révisé par {e}", "unreviewed_none": "Pas encore révisé",
            "live_start": "Lancer le visage en direct", "live_wait": "Connexion", "live_end": "Arrêter le direct", "live_dot": "En direct",
            "tap": "Touchez pour le son", "mic": "Maintenez pour parler", "sound_on": "Son activé", "sound_off": "Son coupé",
-           "voice_on": "Voix activée", "voice_off": "Voix coupée",
+           "voice_on": "Voix activée", "voice_off": "Voix coupée", "ai": "Agent d'IA, pas une personne", "person": "Parler à une personne",
+           "person_q": "Je veux parler à une personne.", "intro": "Avant de commencer : je suis un agent d'IA, pas une personne.",
+           "keep": "Les questions sont gardées {d} jours, puis supprimées. Les courriels et les numéros de téléphone sont masqués avant l'enregistrement.",
+           "keep_demo": "Ceci est une démo : ce que vous écrivez peut être lu par quiconque la regarde, pendant {d} jours. Les courriels et les numéros de téléphone sont masqués.",
            "note_live": "Vidéo en direct. Maintenez le micro pour parler, ou écrivez.",
            "note_live_nomic": "Vidéo en direct. Écrivez votre question.",
            "note_ended": "La session en direct est terminée. Relancez-la quand vous voulez.",
@@ -54,6 +60,7 @@ class Chat(ChatTemplate):
         self._view: dict = {}
         self._ref, self._mode, self._lang, self._voice = "", "live", "en", False
         self._strict = False
+        self._told = False          # said aloud once that it is an AI
         self._msgs: list = []
         self._live = "off"          # off | connecting | on
         self._photo = False         # this agent has a photo face that is available right now
@@ -81,6 +88,7 @@ class Chat(ChatTemplate):
             poster.setAttribute("src", lv.get("poster") or "")
             poster.setAttribute("alt", "%s, a photo-real face" % (self._view.get("name") or "The agent"))
         self._note = ""
+        self._told = False
         self._msgs = []
         greet = self._view.get("greeting_" + self._lang) or self._view.get("greeting_en") or ""
         if greet:
@@ -156,6 +164,10 @@ class Chat(ChatTemplate):
         self.tagline_label.text = v.get("tagline_" + self._lang) or v.get("tagline_en") or ""
         self.ask_box.placeholder = L["ph"].format(n=v.get("name") or "the agent")
         self.ask_button.text = L["ask"]
+        anvil.js.get_dom_node(self.ai_text).textContent = L["ai"]
+        anvil.js.get_dom_node(self.person_btn).textContent = L["person"]
+        self.keep_note.visible = self._mode != "preview" and bool(v.get("keep_days"))
+        self.keep_note.text = L["keep_demo" if v.get("demo") else "keep"].format(d=v.get("keep_days"))
         self.suggest_panel.items = [{"text": q} for q in (v.get("suggest_" + self._lang) or [])[:4]]
         if self._mode == "preview":
             self.foot.text = L["preview"]
@@ -288,6 +300,12 @@ class Chat(ChatTemplate):
         self._reply(r["reply"], r["heard"])
 
     # ---- asking
+    def person_click(self, event):
+        """The way to a person: the same question anybody could type, so the server decides what is said."""
+        if self.ask_button.enabled:
+            self.ask_box.text = UI_TEXT[self._lang]["person_q"]
+            self._ask()
+
     def _suggested(self, text, **event_args):
         self.ask_box.text = text
         self._ask()
@@ -362,11 +380,16 @@ class Chat(ChatTemplate):
         else:
             by = L["approved"].format(b=rep["by"]) if rep.get("by") else ""
         self._msgs.append({"who": "agent", "text": rep["text"], "by": by, "kind": rep.get("kind", ""),
-                           "why": rep.get("why"), "lang": rep.get("lang") or self._lang})
+                           "why": rep.get("why"), "lang": rep.get("lang") or self._lang, "person": rep.get("person"),
+                           "proof": rep.get("proof")})
         if rep.get("face") == "lost" and self._live == "on":
             self._live_lost()
         if rep.get("face") != "live":
-            self.face.say(rep["text"], rep.get("lang") or self._lang, self._voice)
+            lang = rep.get("lang") or self._lang
+            aloud = engine.say_as(rep["text"], lang, self._view.get("say_as"))
+            if self._voice and not self._told:
+                aloud, self._told = UI_TEXT["fr" if lang == "fr" else "en"]["intro"] + " " + aloud, True
+            self.face.say(rep["text"], lang, self._voice, aloud)
         self.msg_panel.items = self._msgs
         self._scroll()
         self.raise_event("asked", reply=dict(rep, asked=question))

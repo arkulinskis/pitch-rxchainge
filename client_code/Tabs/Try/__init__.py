@@ -3,7 +3,7 @@ from anvil import *
 from ._anvil_designer import TryTemplate
 from ... import router, state
 
-KIND = {"held": "The answer is on hold: its approval ended or was withdrawn", "answer": "Matched an approved topic", "unknown": "No approved topic fits: logged as a gap",
+KIND = {"handover": "It stepped aside for a person", "held": "The answer is on hold: its approval ended or was withdrawn", "answer": "Matched an approved topic", "unknown": "No approved topic fits: logged as a gap",
         "refused": "A refused subject: polite no", "greeting": "A greeting",
         "generated": "No approved topic fits: phrased from approved material, logged for review"}
 
@@ -19,7 +19,7 @@ class Try(TryTemplate):
         approved = [t for t in d["topics"] if t["status"] == "approved"]
         view = {"name": a["name"], "tagline_en": a["tagline_en"], "tagline_fr": a["tagline_fr"],
                 "greeting_en": a["greeting_en"], "greeting_fr": a["greeting_fr"], "face": a["face"],
-                "expert_name": a["expert_name"],
+                "expert_name": a["expert_name"], "contact": a["contact"], "say_as": a["say_as"],
                 "suggest_en": [t["question_en"] for t in approved if t["question_en"]][:4],
                 "suggest_fr": [t["question_fr"] for t in approved if t["question_fr"]][:4]}
         photo = (a["face"] or {}).get("photo")

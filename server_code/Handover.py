@@ -95,7 +95,8 @@ def line(sub, lang, c, expert=""):
     """What the agent says when it steps aside. The page shows the phone, email and link as buttons below it, and the
     words name them too, so they are read aloud and work in text-only places."""
     L = SAY["fr" if lang == "fr" else "en"]
-    c = c or {"set": False}
+    who: dict = dict(c or {"set": False})
+    c = who
     out = [L[sub].format(e=expert or L["exp"])]
     if sub == "urgent":
         out.append(L["call"].format(p=c["urgent_phone"]) if c.get("urgent_phone") else L["danger"])

@@ -50,9 +50,17 @@
         <h3 class="ov-second-h">Second approver</h3>
         <anvil-component type="Label" name="second_line" prop:role='["fine-print"]'></anvil-component>
         <anvil-component type="Button" name="second_button" prop:text="Add a second approver" prop:role='["btn", "btn-sm", "ic-users"]'></anvil-component>
+        <h3 class="ov-second-h">Compliance reviewer</h3>
+        <anvil-component type="Label" name="reviewer_line" prop:role='["fine-print"]'></anvil-component>
+        <anvil-component type="Button" name="reviewer_button" prop:text="Add a compliance reviewer" prop:role='["btn", "btn-sm", "ic-shield"]'></anvil-component>
         <label class="ui-field ov-months"><span>New approvals last <em>(after that the answer goes silent until somebody checks it again)</em></span>
           <anvil-component type="DropDown" name="months_dd"></anvil-component>
         </label>
+      </div>
+      <div class="ov-expert">
+        <h2 class="tb-h">When a person is needed</h2>
+        <anvil-component type="Label" name="contact_line" prop:role='["fine-print"]'></anvil-component>
+        <anvil-component type="Button" name="contact_button" prop:text="Say who visitors can reach" prop:role='["btn", "btn-sm", "ic-users"]'></anvil-component>
       </div>
       <div class="ov-stats">
         <div><anvil-component type="Label" name="asked_num" prop:role='["stat-num"]'></anvil-component><span class="muted small">questions asked of the live agent</span></div>

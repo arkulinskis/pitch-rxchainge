@@ -1,0 +1,21 @@
+<anvil-form layout="Agent_Studio.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap rq-page">
+      <h1 class="rq-h1">Is this file unchanged?</h1>
+      <p class="tb-lead">Records, approval reports and trick-question reports from Agent Studio carry a seal. Choose the .html file as you got it.</p>
+      <div class="rq-drop">
+        <anvil-component type="FileLoader" name="file_loader" prop:text="Choose a file" prop:role='["btn", "btn-primary"]' prop:file_types=".html,text/html"></anvil-component>
+        <anvil-component type="Label" name="result" prop:role='["rq-state"]'></anvil-component>
+        <anvil-component type="Label" name="more" prop:role='["fine-print"]'></anvil-component>
+      </div>
+      <h2 class="tb-h rq-gap">What the seal says</h2>
+      <dl class="rq-plain">
+        <div><dt>It proves</dt><dd>that this app made the file, and that not one letter was changed since.</dd></div>
+        <div><dt>It doesn't prove</dt><dd>that an answer is true, or that the people named in it are who they say they are.</dd></div>
+        <div><dt>It doesn't cover</dt><dd>paper, a PDF, or a file that another program saved again. For those, open the address on the record itself and compare.</dd></div>
+        <div><dt>How it works</dt><dd>a keyed fingerprint (HMAC-SHA256) of the whole file. The key stays on our server, so nobody else can make a seal that fits. You do have to trust this app for it.</dd></div>
+      </dl>
+      <p class="muted small">The file is read once to check it, and not kept.</p>
+    </div>
+  </anvil-block>
+</anvil-form>

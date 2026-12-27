@@ -54,6 +54,7 @@ class Publish(PublishTemplate):
         self.changes.visible = False
         self._old_new(versions, a["live_version"])
         self._widget(d["widget"], owner, a)
+        self._results(d["results"])
 
     # ---- comparing
     def _old_new(self, versions, live):
@@ -76,12 +77,14 @@ class Publish(PublishTemplate):
         self.preview_link.visible = w["open"]
         state.set_attr(self.preview_link, "href", "_/api/widget/preview?slug=" + a["slug"])
         self.widget_sec.visible = owner or w["open"]
-        for c in (self.w_on, self.w_sites, self.w_side, self.w_label, self.w_save):
+        for c in (self.w_on, self.w_sites, self.w_side, self.w_label, self.w_color, self.w_look, self.w_save):
             c.enabled = owner
         self.w_save.visible = owner
         self.w_side.items = [("Bottom right", "right"), ("Bottom left", "left")]
         self.w_on.checked, self.w_sites.text = w["on"], "\n".join(w["sites"])
         self.w_side.selected_value, self.w_label.text = w["side"], w["label"]
+        self.w_look.items = [("With the face", False), ("Text only, smaller", True)]
+        self.w_color.text, self.w_look.selected_value = w["color"], w["text_only"]
         self.code_box.visible = w["on"]
         base = window.location.origin + window.location.pathname
         self.w_code.text = '<script src="%s_/theme/as-widget.js" data-agent="%s" async></script>' % (base if base.endswith("/") else base + "/", a["slug"])
@@ -95,7 +98,7 @@ class Publish(PublishTemplate):
         if self.w_on.checked and not lifetime.gate("The agent on your own website"):
             return
         r = state.call("save_widget", self.page.agent_id, {"on": bool(self.w_on.checked), "sites": (self.w_sites.text or "").replace(",", "\n").split("\n"),
-                                                           "side": self.w_side.selected_value, "label": self.w_label.text})
+                                                           "side": self.w_side.selected_value, "label": self.w_label.text, "color": (self.w_color.text or "").strip(), "text_only": bool(self.w_look.selected_value)})
         if r:
             live = self.page.data["agent"]["live_version"]
             state.toast("Saved" if live or not r["widget"]["on"] else "Saved. The button appears once the agent is published.", "ok")
@@ -104,6 +107,46 @@ class Publish(PublishTemplate):
     @handle("w_copy", "click")
     def w_copy_click(self, **event_args):
         self._copy(self.w_code, "Code copied")
+
+    # ---- the sponsor's results page
+    def _results(self, r):
+        self.res_sec.visible = r is not None
+        if r is None:
+            return
+        self.r_title.text = r["title"]
+        self.r_days.items = [("until I end it", 0), ("30 days", 30), ("90 days", 90), ("1 year", 365)]
+        self.r_days.selected_value = 0
+        self.r_row.visible = self.r_end.visible = r["on"]
+        badge = lifetime.badge()
+        self.r_save.text = "Save" if r["on"] else "Make the link" + (" (%s)" % badge if badge else "")
+        self.r_line.text = ("Anyone with this link can open it%s. Ending it stops it at once, and a new link gets a new address." % (" until %s" % r["ends"][:10] if r["ends"] else "")
+                            if r["on"] else "Counts under %d are never shown." % r["min"])
+        if r["on"]:
+            here = router.href("results", r["token"])
+            self.r_link.text = window.location.origin + window.location.pathname + here
+            state.set_attr(self.r_open, "href", here)
+            state.set_control_attr(self.r_link, "readonly", "readonly")
+            state.set_control_attr(self.r_link, "aria-label", "Private results link")
+
+    def _save_results(self, on):
+        r = state.call("save_results", self.page.agent_id, on, self.r_days.selected_value, self.r_title.text or "")
+        if r:
+            self.page.data["results"] = r["results"]
+            self._results(r["results"])
+            state.toast("Saved" if on else "The link is ended", "ok")
+
+    @handle("r_save", "click")
+    def r_save_click(self, **event_args):
+        if self.r_end.visible or lifetime.gate("The results page for a sponsor"):
+            self._save_results(True)
+
+    @handle("r_end", "click")
+    def r_end_click(self, **event_args):
+        self._save_results(False)
+
+    @handle("r_copy", "click")
+    def r_copy_click(self, **event_args):
+        self._copy(self.r_link, "Link copied")
 
     def _copy(self, box, done):
         try:

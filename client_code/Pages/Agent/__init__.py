@@ -7,7 +7,7 @@ from ._anvil_designer import AgentTemplate
 from ... import lifetime, router, state
 
 TABS = ["overview", "look", "knowledge", "topics", "try", "tests", "trust", "publish"]
-ROLE_TEXT = {"expert": "You're the expert", "second": "You're the second approver", "viewer": "Demo: look only", "admin": "Admin view"}
+ROLE_TEXT = {"expert": "You're the expert", "second": "You're the second approver", "reviewer": "You review for compliance", "viewer": "Demo: look only", "admin": "Admin view"}
 
 
 def may_add_agent(have):

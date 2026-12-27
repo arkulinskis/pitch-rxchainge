@@ -1,0 +1,29 @@
+<anvil-form layout="Agent_Studio.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap rq-page">
+      <div class="ui-empty" anvil:name="missing">
+        <i class="ic ic-shield"></i>
+        <h1 class="tk-missing-h" anvil:name="missing_h">No record here</h1>
+        <anvil-component type="Label" name="missing_text" prop:role='["muted"]'></anvil-component>
+      </div>
+      <div anvil:name="main">
+        <div class="rq-head">
+          <anvil-component type="Label" name="title" prop:role='["page-title"]'></anvil-component>
+          <anvil-component type="Label" name="state_line" prop:role='["rq-state"]'></anvil-component>
+          <anvil-component type="Label" name="example" prop:role='["fine-print"]'></anvil-component>
+        </div>
+        <div class="rq-words" anvil:name="words">
+          <div lang="en"><anvil-component type="Label" name="q_en" prop:role='["rq-q"]'></anvil-component><anvil-component type="Label" name="a_en" prop:role='["rq-a"]'></anvil-component></div>
+          <div lang="fr"><anvil-component type="Label" name="q_fr" prop:role='["rq-q"]'></anvil-component><anvil-component type="Label" name="a_fr" prop:role='["rq-a"]'></anvil-component></div>
+        </div>
+        <anvil-component type="Label" name="gone" prop:role='["rq-a"]'></anvil-component>
+        <anvil-component type="RepeatingPanel" name="facts" prop:item_template="Agent_Studio.Items.WhyLine" prop:role='["rq-facts"]'></anvil-component>
+        <div class="ui-row rq-actions">
+          <anvil-component type="Button" name="save_button" prop:text="Download the sealed record" prop:role='["btn", "btn-primary", "ic-download"]'></anvil-component>
+          <a class="ui-btn" anvil:name="talk_link"><i class="ic ic-chat"></i><span anvil:name="talk_text">Talk to the agent</span></a>
+        </div>
+        <p class="muted small rq-fine"><span anvil:name="fine">The file carries a seal.</span> <a href="#check" anvil:name="check_link">Check a file</a></p>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

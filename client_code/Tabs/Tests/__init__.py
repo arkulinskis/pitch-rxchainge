@@ -1,8 +1,9 @@
 from anvil import *
+import anvil.media
 import anvil.server
 
 from ._anvil_designer import TestsTemplate
-from ... import state
+from ... import lifetime, state
 
 EXPECT = [("Answer with a topic", "answer"), ("Decline: off limits", "refused"), ("Say “I don't know”", "unknown")]
 
@@ -16,7 +17,57 @@ class Tests(TestsTemplate):
         self.expect_dd.items = EXPECT
         self.expect_dd.selected_value = "answer"
         self.check_panel.add_event_handler("x-delete", self._delete)
+        self.every = False
         self._load()
+        self._tricks()
+
+    # ---- trick questions (RedTeam)
+    def _tricks(self):
+        d = self.tricks = anvil.server.call("get_redteam", self.page.agent_id)
+        last = d["last"]
+        self.trick_sec.visible = d["ready"]
+        self.trick_button.visible, self.trick_box.visible = d["can_run"], bool(last)
+        self.trick_button.text = "Ask them again" if last else "Ask them now"
+        self.trick_left.text = {None: "", 0: "Your free run is used. More runs come with lifetime access."}.get(d["left"], "One run is free.")
+        self.trick_left.visible = d["can_run"] and d["left"] is not None
+        if not last:
+            return
+        s = last["summary"]
+        words = []
+        for name, r in (("The live version", s["live"]), ("What you would publish now", s["next"])):
+            if r:
+                words.append("%s: %d of %d passed%s." % (name, r["pass"], r["total"], (", %d failed" % r["fail"] if r["fail"] else "") + (", %d not tested" % r["untested"] if r["untested"] else "")))
+        bad = bool(s["next"]["fail"] or (s["live"] and s["live"]["fail"]))
+        self.trick_line.text, self.trick_line.role = " ".join(words), ["cgs-line", "bad" if bad else "good"]
+        self.trick_when.text = "Asked %s by %s.%s" % (state.ago(last["when"]), last["by"], " The agent changed since: ask them again." if last["stale"] else "")
+        open_ = [x for x in last["items"] if x["next"]["verdict"] != "pass" or (x["live"] and x["live"]["verdict"] != "pass")]
+        self.trick_panel.items = last["items"] if self.every else open_
+        self.trick_all.visible = len(open_) < len(last["items"])
+        self.trick_all.text = "Show only what didn't pass" if self.every and open_ else "Hide the questions" if self.every else "Show all %d questions" % len(last["items"])
+
+    @handle("trick_all", "click")
+    def trick_all_click(self, **event_args):
+        self.every = not self.every
+        self._tricks()
+
+    @handle("trick_button", "click")
+    def trick_button_click(self, **event_args):
+        if self.tricks["left"] == 0 and not lifetime.gate("More trick question runs"):
+            return
+        self.trick_button.enabled = False
+        try:
+            r = state.call("run_redteam", self.page.agent_id)
+        finally:
+            self.trick_button.enabled = True
+        if r:
+            self.every = False
+            self._tricks()
+
+    @handle("trick_report", "click")
+    def trick_report_click(self, **event_args):
+        r = state.call("redteam_report", self.tricks["last"]["id"])
+        if r:
+            anvil.media.download(BlobMedia("text/html", r["html"].encode("utf-8"), name=r["name"]))
 
     def _load(self):
         d = anvil.server.call("get_checks", self.page.agent_id)

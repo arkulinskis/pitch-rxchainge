@@ -42,6 +42,10 @@ class TopicRow(TopicRowTemplate):
             self.meta.text += " · Visitors still hear the earlier approved words"
         elif silent and t["status"] != "approved":
             self.meta.text += " · Stopped on the public page"
+        block = t.get("block") or t.get("live_block")
+        if block:
+            self.status.text, self.status.role = "Blocked", ["badge", "badge-bad"]
+            self.meta.text = "%s: %s" % (block["by"], block["note"])
         anvil.js.get_dom_node(self.btn).setAttribute("data-key", t["id"])
 
     def btn_click(self, event):

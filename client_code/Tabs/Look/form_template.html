@@ -44,4 +44,17 @@
       </div>
     </div>
   </div>
+  <section class="rq-says">
+    <h2 class="tb-h">How words are pronounced</h2>
+    <p class="muted tb-lead">Names, places and short forms the voice gets wrong. Write them the way they should sound. The written answers never change. New entries are heard after the next publish.</p>
+    <anvil-component type="RepeatingPanel" name="say_panel" prop:item_template="Agent_Studio.Items.SayRow" prop:role='["rq-say-list"]'></anvil-component>
+    <anvil-component type="Label" name="say_none" prop:text="Nothing on the list yet." prop:role='["muted"]'></anvil-component>
+    <div class="rq-say-add" anvil:name="say_add">
+      <label class="ui-field"><span>Word</span><anvil-component type="TextBox" name="say_w" prop:placeholder="CLSC"></anvil-component></label>
+      <label class="ui-field"><span>Say it in English as</span><anvil-component type="TextBox" name="say_en" prop:placeholder="C L S C"></anvil-component></label>
+      <label class="ui-field" lang="fr"><span>En français, dire</span><anvil-component type="TextBox" name="say_fr" prop:placeholder="cé elle esse cé"></anvil-component></label>
+      <anvil-component type="Button" name="say_test" prop:text="Hear it" prop:role='["btn", "ic-volume"]'></anvil-component>
+      <anvil-component type="Button" name="say_button" prop:text="Add" prop:role='["btn", "ic-plus"]'></anvil-component>
+    </div>
+  </section>
 </div>

@@ -5,12 +5,14 @@
      var f = AS.Face(el, cfg, opts)  live face in el. opts: {live: true, photo: false}  (live false = static, no timers;
                                      photo true + cfg.photo = the still photo, with talking/thinking shown as a ring)
        f.set(cfg)                    redraw with a new look (keeps running)
-       f.talk(text, lang, speak)     mouth moves through the text; speak=true also reads it aloud. Returns a Promise.
+       f.talk(text, lang, speak, spoken)  mouth moves through the text; speak=true also reads it aloud (spoken = other words
+                                     for the voice only: the pronunciation list). Returns a Promise.
        f.think(on)                   eyes up + "thinking" brows while an answer is on its way
        f.stop()                      stop talking now
        f.destroy()                   remove timers and listeners
      AS.OPTIONS                      the choices the Look tab offers
      AS.speechOK()                   true if the browser can speak
+     AS.sayAs(text, lang, list)      the text for the voice, with the pronunciation list (twin of server_code/Say.py)
    cfg keys: skin hair hairStyle eyes brows glasses accessory shirt bg voice{rate,pitch} photo  (all optional)
    AS.PHOTOS: the photo faces (theme/assets/faces/<key>.jpg), same keys as PHOTO_FACES in server_code/LiveFace.py */
 (function () {
@@ -142,6 +144,16 @@
   };
   AS.speechOK = function () { return !!(window.speechSynthesis && window.SpeechSynthesisUtterance); };
 
+  AS.sayAs = function (text, lang, list) {
+    var key = lang === 'fr' ? 'fr' : 'en', use = {}, alts = [];
+    for (var i = 0; i < (list || []).length; i++) if (list[i] && list[i].w && list[i][key]) { use[list[i].w.toLowerCase()] = list[i][key]; alts.push(list[i].w); }
+    if (!alts.length || !text) return text || '';
+    alts.sort(function (a, b) { return b.length - a.length; });
+    var rx = alts.map(function (w) { return w.replace(/[.*+?^${}()|[\]\\\/-]/g, '\\$&'); }).join('|');
+    try { rx = new RegExp('(?<![\\p{L}\\p{N}_])(?:' + rx.replace(/\\-/g, '-').replace(/\\\//g, '\\/') + ')(?![\\p{L}\\p{N}_])', 'giu'); } catch (e) { return text; }
+    return String(text).replace(rx, function (m) { return use[m.toLowerCase()] || m; });
+  };
+
   // letters -> mouth shapes
   function shapes(text) {
     var out = [], t = String(text || '').toLowerCase();
@@ -215,7 +227,7 @@
       set: function (cfg2) { c = pick(cfg2); photo = opts.photo ? photoOf(cfg2) : ''; draw(); },
       think: function (on) { st.think = !!on; st.mouth = on ? 'rest' : 'smile'; draw(); },
       stop: stop,
-      talk: function (text, lang, speak) {
+      talk: function (text, lang, speak, spokenText) {
         stop();
         st.think = false;
         var seq = shapes(text), i = 0, step = 72;
@@ -225,7 +237,7 @@
           var spoken = false;
           if (speak && AS.speechOK()) {
             try {
-              var u = new window.SpeechSynthesisUtterance(String(text));
+              var u = new window.SpeechSynthesisUtterance(String(spokenText || text));
               var v = voiceFor(lang); if (v) u.voice = v;
               u.lang = v ? v.lang : (lang === 'fr' ? 'fr-CA' : 'en-CA');
               u.rate = (c.voice && +c.voice.rate) || 1; u.pitch = (c.voice && +c.voice.pitch) || 1;
@@ -254,7 +266,7 @@
         if (raf) cancelAnimationFrame(raf);
       }
     };
-    api.say = function (text, lang, speak) { api.talk(text, lang, speak); };  // same, without a Promise (Python would wait on it)
+    api.say = function (text, lang, speak, spoken) { api.talk(text, lang, speak, spoken); };  // same, without a Promise (Python would wait on it)
     draw();
     blinkLoop();
     return api;

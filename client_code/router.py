@@ -20,6 +20,10 @@ PAGES = {
     "review": ("user", "Review"),
     "talk": (None, "Talk"),
     "demo": (None, "Presenter mode"),
+    "proof": (None, "The record of one answer"),
+    "check": (None, "Check a file"),
+    "results": (None, "Results"),
+    "interview": ("user", "Interview"),
     "profile": ("user", "Your profile"),
     "admin": ("admin", "Admin"),
 }
@@ -51,6 +55,18 @@ def _form(name):
     if name == "demo":
         from .Pages.Demo import Demo
         return Demo
+    if name == "proof":
+        from .Pages.Proof import Proof
+        return Proof
+    if name == "check":
+        from .Pages.Check import Check
+        return Check
+    if name == "results":
+        from .Pages.Results import Results
+        return Results
+    if name == "interview":
+        from .Pages.Interview import Interview
+        return Interview
     if name == "profile":
         from .Pages.Profile import Profile
         return Profile

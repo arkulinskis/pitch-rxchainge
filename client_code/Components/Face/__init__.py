@@ -42,11 +42,11 @@ class Face(FaceTemplate):
             self._eng = engine.NULL
 
     # ---- for pages and other components
-    def say(self, text, lang="en", speak=False):
-        """Lip-sync (and, with speak=True, read aloud) a line. Returns at once."""
+    def say(self, text, lang="en", speak=False, spoken=""):
+        """Lip-sync (and, with speak=True, read aloud) a line. spoken = the words for the voice when they differ. Returns at once."""
         self._start()
         if self._eng:
-            self._eng.say(text or "", lang or "en", bool(speak))
+            self._eng.say(text or "", lang or "en", bool(speak), spoken or text or "")
 
     def think(self, on=True):
         self._start()

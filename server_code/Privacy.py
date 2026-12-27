@@ -60,7 +60,7 @@ def log(a, question, r, version, mode, reply=""):
     if kind not in ("answer", "unknown", "generated", "held") + WORDLESS or (mode == "preview" and (a["is_demo"] or kind in WORDLESS)):
         return
     quiet = kind in WORDLESS
-    row = dict(agent=a, question="" if quiet else mask(question, r["lang"]), lang=r["lang"], topic_id=r["topic_id"] or "",
+    row: dict = dict(agent=a, question="" if quiet else mask(question, r["lang"]), lang=r["lang"], topic_id=r["topic_id"] or "",
                answered=kind == "answer", version=version, mode=mode, resolved=quiet, created=C.now(), is_demo=bool(a["is_demo"]))
     new = None
     try:

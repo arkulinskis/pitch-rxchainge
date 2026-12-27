@@ -1,0 +1,41 @@
+<anvil-form layout="Agent_Studio.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap rq-page rq-print">
+      <div class="ui-empty" anvil:name="missing">
+        <i class="ic ic-link"></i>
+        <h1 class="tk-missing-h">This link shows nothing</h1>
+        <anvil-component type="Label" name="missing_text" prop:role='["muted"]'></anvil-component>
+      </div>
+      <div anvil:name="main">
+        <div class="rq-head">
+          <anvil-component type="Label" name="title" prop:role='["page-title"]'></anvil-component>
+          <anvil-component type="Label" name="sub" prop:role='["muted"]'></anvil-component>
+        </div>
+        <div class="rq-bar rq-noprint">
+          <div class="ui-seg" role="group" aria-label="Period" anvil:name="period_seg">
+            <button type="button" data-p="month" anvil:name="p_month" anvil:on-dom:click="self.period_click">This month</button>
+            <button type="button" data-p="last" anvil:name="p_last" anvil:on-dom:click="self.period_click">Last month</button>
+            <button type="button" data-p="all" anvil:name="p_all" anvil:on-dom:click="self.period_click">All time</button>
+          </div>
+          <anvil-component type="Button" name="print_button" prop:text="Print" prop:role='["btn", "ic-print"]'></anvil-component>
+          <anvil-component type="Button" name="csv_button" prop:text="Download CSV" prop:role='["btn", "ic-download"]'></anvil-component>
+        </div>
+        <anvil-component type="Label" name="few" prop:role='["rq-few"]'></anvil-component>
+        <div anvil:name="body">
+          <div class="rq-nums">
+            <div><anvil-component type="Label" name="n_all" prop:role='["rq-num"]'></anvil-component><span>questions asked</span></div>
+            <div><anvil-component type="Label" name="n_rate" prop:role='["rq-num"]'></anvil-component><span>answered with approved words</span></div>
+          </div>
+          <div class="rq-two">
+            <section><h2 class="tb-h">What happened to them</h2><anvil-component type="RepeatingPanel" name="how_panel" prop:item_template="Agent_Studio.Items.BarRow" prop:role='["rq-bars"]'></anvil-component></section>
+            <section><h2 class="tb-h">Language</h2><anvil-component type="RepeatingPanel" name="lang_panel" prop:item_template="Agent_Studio.Items.BarRow" prop:role='["rq-bars"]'></anvil-component>
+              <h2 class="tb-h rq-gap">Where they asked</h2><anvil-component type="RepeatingPanel" name="where_panel" prop:item_template="Agent_Studio.Items.BarRow" prop:role='["rq-bars"]'></anvil-component></section>
+          </div>
+          <section class="rq-gap"><h2 class="tb-h">What people wanted to know</h2><anvil-component type="RepeatingPanel" name="topic_panel" prop:item_template="Agent_Studio.Items.BarRow" prop:role='["rq-bars"]'></anvil-component>
+            <anvil-component type="Label" name="small_topics" prop:role='["fine-print"]'></anvil-component></section>
+        </div>
+        <anvil-component type="Label" name="note" prop:role='["fine-print", "rq-note"]'></anvil-component>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

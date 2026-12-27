@@ -25,13 +25,27 @@
     </div>
   </div>
 
-  <h3 class="tb-h3 tr-sub">Unanswered themes</h3>
-  <anvil-component type="RepeatingPanel" name="cluster_panel" prop:item_template="Agent_Studio.Items.ClusterRow" prop:role='["tr-clusters"]'></anvil-component>
-  <div class="ui-empty tr-empty" anvil:name="no_clusters">
-    <i class="ic ic-check"></i>
-    <h3>No open gaps</h3>
-    <p>Every question people asked is covered, or the team has dealt with it.</p>
-  </div>
+  <div class="rq-open"><anvil-component type="Label" name="open_line"></anvil-component>
+    <anvil-component type="Button" name="open_button" prop:text="Open the inbox" prop:role='["btn", "btn-sm"]'></anvil-component></div>
+
+  <section class="rq-one" anvil:name="one_sec">
+    <h2 class="tb-h">The record of one answer</h2>
+    <p class="muted tb-lead">Everything behind a single answer: the words, who signed them and when, the sources, the versions it was in. Visitors can open a public part of it from the answer itself.</p>
+    <div class="pb-compare">
+      <label class="ui-field"><span>Answer</span><anvil-component type="DropDown" name="one_topic"></anvil-component></label>
+      <label class="ui-field"><span>Words of</span><anvil-component type="DropDown" name="one_version"></anvil-component></label>
+      <anvil-component type="Button" name="one_button" prop:text="Show it" prop:role='["btn"]'></anvil-component>
+    </div>
+    <div anvil:name="one_box">
+      <anvil-component type="Label" name="one_state" prop:role='["rq-state"]'></anvil-component>
+      <div class="rq-words"><div lang="en"><anvil-component type="Label" name="one_en" prop:role='["rq-a"]'></anvil-component></div><div lang="fr"><anvil-component type="Label" name="one_fr" prop:role='["rq-a"]'></anvil-component></div></div>
+      <anvil-component type="RepeatingPanel" name="one_facts" prop:item_template="Agent_Studio.Items.WhyLine" prop:role='["rq-facts"]'></anvil-component>
+      <div class="ui-row rq-actions">
+        <anvil-component type="Button" name="one_save" prop:text="Download the sealed record" prop:role='["btn", "ic-download"]'></anvil-component>
+        <a class="rq-proof" href="#check"><i class="ic ic-shield"></i>Check that a file is unchanged</a>
+      </div>
+    </div>
+  </section>
 
   <div class="tb-head tr-trail-head">
     <div>

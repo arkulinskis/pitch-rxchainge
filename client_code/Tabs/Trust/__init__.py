@@ -14,8 +14,8 @@ PAGE = 40
 
 
 class Trust(TrustTemplate):
-    """Trust tab: the coverage report (answer rate, unanswered themes with "Write a topic") and the approval audit
-    trail (filter, Show all, Download CSV). One get_trust call; writing a topic for a theme resolves all its questions."""
+    """Trust tab: the coverage report, the record of one answer (Trail.py, sealed download) and the approval audit
+    trail (filter, Show all, Download CSV)."""
 
     def __init__(self, page, **properties):
         super().__init__(**properties)
@@ -24,9 +24,10 @@ class Trust(TrustTemplate):
         if self.filter not in FILTERS:
             self.filter = "all"
         self.show_all = False
-        self.cluster_panel.add_event_handler("x-make", self._make)
         self.data = anvil.server.call("get_trust", page.agent_id)
+        self.one: tuple = (0, "")
         self._draw_cover()
+        self._one_setup()
         self._draw_trail()
 
     # ---- coverage
@@ -49,18 +50,48 @@ class Trust(TrustTemplate):
         self.s_unpub.text = str(c["unpublished"])
         self.s_wait.text = str(c["waiting"])
         self.s_due.text = str(c["due"])
-        can = self.data["can_edit"]
-        self.cluster_panel.items = [dict(x, can_edit=can) for x in c["clusters"]]
-        self.no_clusters.visible = not c["clusters"]
+        n = len(self.page.data["inbox"])
+        self.open_line.text = ("%s waiting for an answer, on the Topics tab." % state.plural(n, "group of questions", "groups of questions")) if n else "No open questions: each was covered or dealt with."
+        self.open_button.visible = bool(n)
 
-    def _make(self, cluster, **event_args):
-        from ...Dialogs.TopicEditor import TopicEditor
-        changed = alert(TopicEditor(page=self.page, prefill=cluster["example"]), buttons=[], role="app-dialog", large=True)
-        if changed:
-            r = state.call("resolve_gaps", self.page.agent_id, cluster["ids"])
-            if r:
-                state.toast("Topic saved. %s in this theme marked as handled." % state.plural(r["resolved"], "question"), "ok")
-            self.page.reload("trust")
+    @handle("open_button", "click")
+    def open_button_click(self, **event_args):
+        self.page.show_tab("topics")
+
+    # ---- the record of one answer (Trail)
+    def _one_setup(self):
+        d = self.page.data
+        self.one_sec.visible, self.one_box.visible = bool(d["topics"]), False
+        self.one_topic.items = [((t["question_en"] or t["question_fr"] or "(no question yet)")[:90], t["id"]) for t in d["topics"]]
+        self.one_version.items = [("now, as written on the Topics tab", 0)] + [("version %d%s" % (v["number"], ", live" if v["live"] else ""), v["number"]) for v in d["versions"]]
+        if d["versions"]:
+            self.one_version.selected_value = d["agent"]["live_version"] or d["versions"][0]["number"]
+        if d["topics"]:
+            self.one_topic.selected_value = d["topics"][0]["id"]
+
+    @handle("one_button", "click")
+    def one_button_click(self, **event_args):
+        self.one_box.visible = False
+        self.one = (self.one_version.selected_value, self.one_topic.selected_value)
+        r = state.call("get_trail", self.page.agent_id, *self.one)
+        if not r:
+            return
+        t = r["trail"]
+        self.one_box.visible = True
+        self.one_state.text = t["state_text"]
+        self.one_state.role = ["rq-state", {"valid": "good", "older": "warn", "offline": "warn"}.get(t["state"], "bad")]
+        self.one_en.text, self.one_fr.text = t["answer_en"], t["answer_fr"]
+        when = lambda x: (x or "")[:16].replace("T", " ")  # noqa: E731
+        rows = [{"term": s["what"], "value": "%s, %s%s%s" % (s["by"], when(s["when"]), ", until %s" % s["until"][:10] if s["until"] else "", ": %s" % s["note"] if s["note"] else "")} for s in t["signed"]]
+        rows += [{"term": "In versions", "value": ", ".join("%d%s" % (v["number"], " (live)" if v["live"] else "") for v in t["versions"]) or "None yet"},
+                 {"term": "Sources", "value": ", ".join(t["used"]) or "Written by the team, then approved"}, {"term": "Fingerprint", "value": t["fp"]}]
+        self.one_facts.items = rows
+
+    @handle("one_save", "click")
+    def one_save_click(self, **event_args):
+        r = state.call("trail_file", self.page.agent_id, *self.one)
+        if r:
+            anvil.media.download(BlobMedia("text/html", r["html"].encode("utf-8"), name=r["name"]))
 
     # ---- audit trail
     def _shown(self):
@@ -104,6 +135,7 @@ class Trust(TrustTemplate):
     def csv_button_click(self, **event_args):
         def cell(v):
             v = str(v if v is not None else "")
+            v = "'" + v if v[:1] in ("=", "+", "-", "@") else v      # a spreadsheet must not run it as a formula
             return '"%s"' % v.replace('"', '""') if any(ch in v for ch in ',"\n') else v
         rows = [["When (UTC)", "Event", "Topic", "By", "Details", "Version"]]
         for e in self.data["events"]:

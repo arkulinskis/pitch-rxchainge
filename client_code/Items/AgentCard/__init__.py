@@ -28,4 +28,6 @@ class AgentCard(AgentCardTemplate):
             bits.append(state.plural(n["gaps"], "unanswered question"))
         if a["role"] in ("expert", "second"):
             bits.insert(0, "You review")
+        if a["role"] == "reviewer":
+            bits.insert(0, "You review for compliance")
         self.meta.text = " · ".join(bits)

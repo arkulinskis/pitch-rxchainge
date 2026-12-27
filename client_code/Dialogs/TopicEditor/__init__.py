@@ -36,7 +36,9 @@ class TopicEditor(TopicEditorTemplate):
         self.a_fr.text = t.get("answer_fr") or ""
         self.kw_box.text = t.get("keywords") or ""
         if prefill:
-            if prefill and any(ch in prefill for ch in "éèàçùêâîô") or prefill.lower().startswith(("où", "ou ", "quel", "est-ce")):
+            if isinstance(prefill, dict):      # a group of the inbox: both languages and the words people used
+                self.q_en.text, self.q_fr.text, self.kw_box.text = prefill["example"], prefill["example_fr"], prefill["keywords"]
+            elif any(ch in prefill for ch in "éèàçùêâîô") or prefill.lower().startswith(("où", "ou ", "quel", "est-ce")):
                 self.q_fr.text = prefill
             else:
                 self.q_en.text = prefill
@@ -47,7 +49,23 @@ class TopicEditor(TopicEditorTemplate):
         self.hist_box.visible = bool(self.topic.get("id"))
         self.hist_body.visible = False
         self._hist_loaded = False
+        self.comp.add_event_handler("done", self._judged)
+        self.comp_live.add_event_handler("done", self._judged)
         self._draw()
+        self._draw_comp()
+
+    def _draw_comp(self):
+        """The compliance reviewer's remarks, about the words on screen and about earlier words visitors still hear."""
+        t = self.topic
+        self.comp.visible = self.comp_live.visible = False
+        if t.get("id"):
+            fp, live = t.get("fp"), t.get("live_fp")
+            self.comp.show(t, self.role, heard=bool(live) and live == fp)
+            if live and live != fp and (self.role == "reviewer" or t.get("live_block")):
+                self.comp_live.show(dict(t, fp=live, block=t.get("live_block"), notes=[]), self.role, heard=True, title="The earlier words visitors hear now")
+
+    def _judged(self, **event_args):
+        self._done()
 
     def _draw(self):
         t = self.topic
@@ -105,7 +123,7 @@ class TopicEditor(TopicEditorTemplate):
             self._error(r.get("error"))
             return False
         self._error("")
-        self.topic = dict(r["topic"], live=self.topic.get("live") or "")
+        self.topic = dict(self.topic, **dict(r["topic"], live=self.topic.get("live") or ""))
         self.changed = True
         return True
 

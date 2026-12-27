@@ -1,0 +1,6 @@
+<div class="rq-say">
+  <anvil-component type="Label" name="w" prop:role='["strong"]' bind:text="self.item['w']"></anvil-component>
+  <div class="rq-say-l"><anvil-component type="Button" name="hear_en" prop:text="Hear it" prop:role='["btn", "btn-ghost", "btn-sm", "ic-volume"]'></anvil-component><anvil-component type="Label" name="en" bind:text="self.item['en'] or 'As written'"></anvil-component></div>
+  <div class="rq-say-l" lang="fr"><anvil-component type="Button" name="hear_fr" prop:text="Écouter" prop:role='["btn", "btn-ghost", "btn-sm", "ic-volume"]'></anvil-component><anvil-component type="Label" name="fr" bind:text="self.item['fr'] or 'Comme écrit'"></anvil-component></div>
+  <anvil-component type="Button" name="remove_button" prop:text="Remove" prop:role='["btn", "btn-ghost", "btn-sm"]'></anvil-component>
+</div>

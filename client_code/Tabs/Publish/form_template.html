@@ -47,6 +47,10 @@
         <label class="ui-field"><span>Corner</span><anvil-component type="DropDown" name="w_side"></anvil-component></label>
         <label class="ui-field"><span>Button text <em>(empty: Ask and the agent's name)</em></span><anvil-component type="TextBox" name="w_label" prop:placeholder="Ask our guide"></anvil-component></label>
       </div>
+      <div class="bi">
+        <label class="ui-field"><span>Colour <em>(like #1B7F5C; empty: ours. Black or white text is picked for you)</em></span><anvil-component type="TextBox" name="w_color" prop:placeholder="#5A45DB"></anvil-component></label>
+        <label class="ui-field"><span>Look</span><anvil-component type="DropDown" name="w_look"></anvil-component></label>
+      </div>
       <div class="pb-code" anvil:name="code_box">
         <label class="ui-field"><span>Paste this before the end of the page's body</span>
           <anvil-component type="TextArea" name="w_code" prop:height="86" prop:role='["code"]'></anvil-component>
@@ -54,6 +58,27 @@
         <anvil-component type="Button" name="w_copy" prop:text="Copy the code" prop:role='["btn", "btn-sm", "ic-copy"]'></anvil-component>
       </div>
       <anvil-component type="Button" name="w_save" prop:text="Save" prop:role='["btn", "btn-primary"]'></anvil-component>
+    </div>
+  </section>
+  <section class="pb-sec pb-widget" anvil:name="res_sec">
+    <div>
+      <h2 class="tb-h">Results page for a sponsor</h2>
+      <p class="muted tb-lead">A private page for whoever pays: how many asked, what about, how often an approved answer was there. Totals only. Small numbers are hidden and nothing anybody typed is on it.</p>
+      <a class="pb-preview" href="#results/example" target="_blank" rel="noopener">See one with invented numbers<i class="ic ic-external"></i></a>
+    </div>
+    <div class="pb-form">
+      <label class="ui-field"><span>Heading <em>(optional)</em></span><anvil-component type="TextBox" name="r_title" prop:placeholder="Winter campaign"></anvil-component></label>
+      <label class="ui-field"><span>The link works for</span><anvil-component type="DropDown" name="r_days"></anvil-component></label>
+      <div class="pb-link" anvil:name="r_row">
+        <anvil-component type="TextBox" name="r_link" prop:role='["pb-link-box"]'></anvil-component>
+        <anvil-component type="Button" name="r_copy" prop:text="Copy link" prop:role='["btn", "ic-copy"]'></anvil-component>
+        <a class="ui-btn" anvil:name="r_open" target="_blank" rel="noopener"><i class="ic ic-external"></i>Open</a>
+      </div>
+      <anvil-component type="Label" name="r_line" prop:role='["fine-print"]'></anvil-component>
+      <div class="ui-row">
+        <anvil-component type="Button" name="r_save" prop:text="Make the link" prop:role='["btn", "btn-primary"]'></anvil-component>
+        <anvil-component type="Button" name="r_end" prop:text="End the link" prop:role='["btn", "btn-danger", "btn-sm"]'></anvil-component>
+      </div>
     </div>
   </section>
   <anvil-component type="Button" name="unpublish_button" prop:text="Take the agent offline" prop:role='["btn", "btn-danger", "btn-sm"]'></anvil-component>

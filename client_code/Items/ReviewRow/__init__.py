@@ -6,7 +6,7 @@ from ... import router, state
 
 
 MONTHS = [("No end date", 0), ("1 month", 1), ("3 months", 3), ("6 months", 6), ("12 months", 12)]
-WHY = {"new": "", "second": "Second approval", "soon": "Check soon", "expired": "Check overdue"}
+WHY = {"new": "", "second": "Second approval", "soon": "Check soon", "expired": "Check overdue", "compliance": "Compliance"}
 
 
 class ReviewRow(ReviewRowTemplate):
@@ -30,6 +30,11 @@ class ReviewRow(ReviewRowTemplate):
             self.when.text = "%s said yes %s" % (it["first_by"], state.ago(it["updated"]))
         else:
             self.when.text = "sent " + state.ago(it["updated"])
+        if why == "compliance":
+            self.when.text = "Visitors hear these words now" if it["heard"] else "On its way to visitors"
+        self.go_box.visible = why != "compliance"
+        self.comp.show(it, "reviewer" if why == "compliance" else "", heard=bool(it.get("heard")))
+        self.comp.add_event_handler("done", lambda **e: self.parent.raise_event("x-done"))
         self.approve_button.text = "Still true, approve again" if why in ("soon", "expired") else "Approve"
         self.months_dd.items = MONTHS
         self.months_dd.selected_value = it.get("usual") or 0

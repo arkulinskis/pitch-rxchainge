@@ -34,7 +34,44 @@ class Look(LookTemplate):
             btn.visible = self.can_edit
         for el in (self.rate, self.pitch):
             setattr(anvil.js.get_dom_node(el), "disabled", not self.can_edit)
+        self.say_panel.add_event_handler("x-hear", self._say_hear)
+        self.say_panel.add_event_handler("x-remove", self._say_remove)
+        self.say_add.visible = self.can_edit
+        self.say_test.visible = engine.speech_ok()
+        self._draw_says()
         self._draw()
+
+    # ---- the pronunciation list
+    def _draw_says(self):
+        items = self.page.data["agent"]["say_as"]
+        self.say_panel.items = [dict(x, can_edit=self.can_edit, speech=engine.speech_ok()) for x in items]
+        self.say_none.visible = not items
+
+    def _say_hear(self, text, lang, **event_args):
+        self.face.say(text, lang, True)
+
+    def _say_save(self, *args):
+        r = state.call("save_word", self.page.agent_id, *args)
+        if r:
+            self.page.data["agent"]["say_as"] = r["items"]
+            self._draw_says()
+        return r
+
+    def _say_remove(self, word, **event_args):
+        if self._say_save(word, "", "", word):
+            state.toast("Removed. Publish to change what visitors hear.", "ok")
+
+    @handle("say_test", "click")
+    def say_test_click(self, **event_args):
+        en, fr = (self.say_en.text or "").strip(), (self.say_fr.text or "").strip()
+        self.face.say(en or fr or self.say_w.text or "", "fr" if fr and not en else "en", True)
+
+    @handle("say_button", "click")
+    def say_button_click(self, **event_args):
+        if self._say_save(self.say_w.text or "", self.say_en.text or "", self.say_fr.text or ""):
+            self.say_w.text = self.say_en.text = self.say_fr.text = ""
+            state.toast("Added. Visitors hear it after the next publish.", "ok")
+            state.focus(self.say_w)
 
     def _voice(self):
         v = self.cfg.get("voice") or {}
@@ -104,7 +141,7 @@ class Look(LookTemplate):
     def _hello(self, lang):
         a = self.page.data["agent"]
         line = a.get("greeting_" + lang) or ("Hello! I'm %s." % a["name"] if lang == "en" else "Bonjour! Je suis %s." % a["name"])
-        self.face.say(line, lang, bool(getattr(anvil.js.get_dom_node(self.hear), "checked")))
+        self.face.say(line, lang, bool(getattr(anvil.js.get_dom_node(self.hear), "checked")), engine.say_as(line, lang, a["say_as"]))
 
     @handle("hello_en", "click")
     def hello_en_click(self, **event_args):

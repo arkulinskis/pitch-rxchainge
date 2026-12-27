@@ -149,16 +149,16 @@ def queue(email):
         for t in app_tables.topics.search(tables.order_by("position"), agent=a):
             d = Topics.topic_dict(t)
             was = live.get(d["id"])
-            here = []
+            here: list = []
             if was and not Guard.standing(led.get(Guard.snap_fp(was)), version=a["live_version"]):
                 here.append(dict(d, fp=Guard.snap_fp(was), heard=True, **{k: was.get(k) or "" for k in Guard.TEXTS}))
             if d["status"] in ("in_review", "second_review", "approved") and not (was and Guard.snap_fp(was) == d["fp"]):
-                x = dict(d, heard=False)
+                x: dict = dict(d, heard=False)
                 if was:
                     x.update(was_en=Compare.words(was.get("answer_en"), d["answer_en"]), was_fr=Compare.words(was.get("answer_fr"), d["answer_fr"]))
                 here.append(x)
-            for x in here:
-                if x["fp"] not in done:
-                    x.update(agent_id=a.get_id(), agent_name=a["name"], face=a["face"] or {}, why="compliance", usual=0)
-                    out.append(x)
+            for row in here:
+                if row["fp"] not in done:
+                    row.update(agent_id=a.get_id(), agent_name=a["name"], face=a["face"] or {}, why="compliance", usual=0)
+                    out.append(row)
     return out

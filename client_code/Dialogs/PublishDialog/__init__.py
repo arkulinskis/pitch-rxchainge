@@ -27,6 +27,7 @@ class PublishDialog(PublishDialogTemplate):
             return
         self.mark = r["mark"]
         self.changes.show(r)
+        self.nobody.visible = not r["contact"]
         n = state.plural(r["topics"], "answer")
         if self.live:
             self.lead.text = "%s will be heard, in English and French. Compared with version %d, live now:" % (n, self.live)

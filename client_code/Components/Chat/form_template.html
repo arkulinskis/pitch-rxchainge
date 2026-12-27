@@ -33,6 +33,8 @@ toolbox_item:
       <div class="as-chat-id">
         <anvil-component type="Label" name="name_label" prop:role='["chat-name"]'></anvil-component>
         <anvil-component type="Label" name="tagline_label" prop:role='["chat-tag"]'></anvil-component>
+        <div class="rq-ai"><span><i class="ic ic-info"></i><span anvil:name="ai_text">AI agent, not a person</span></span>
+          <button type="button" class="rq-person" anvil:name="person_btn" anvil:on-dom:click="self.person_click">Talk to a person</button></div>
         <div class="as-chat-tools">
           <div class="ui-seg" role="group" aria-label="Language">
             <button type="button" anvil:name="lang_en" anvil:on-dom:click="self.lang_click" data-lang="en">English</button>
@@ -56,5 +58,6 @@ toolbox_item:
     </div>
     <anvil-component type="Label" name="live_note" prop:role='["fine-print", "as-live-note"]'></anvil-component>
     <anvil-component type="Label" name="foot" prop:role='["fine-print", "as-chat-foot"]'></anvil-component>
+    <anvil-component type="Label" name="keep_note" prop:role='["fine-print", "rq-keep"]'></anvil-component>
   </div>
 </div>

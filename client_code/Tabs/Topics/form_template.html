@@ -4,7 +4,10 @@
       <h2 class="tb-h">Where every answer stands</h2>
       <p class="muted tb-lead">Each card is one of your topics. Only the ones on the live rack are ever heard. Press a station to list its topics, or a card to open it.</p>
     </div>
+    <div class="ui-row">
+    <a class="ui-btn" anvil:name="interview_link"><i class="ic ic-mic"></i>Interview the expert</a>
     <anvil-component type="Button" name="new_button" prop:text="New topic" prop:role='["btn", "btn-primary", "ic-plus"]'></anvil-component>
+    </div>
   </div>
   <anvil-component type="Agent_Studio.Components.Path" name="path"></anvil-component>
 
@@ -22,7 +25,12 @@
 
   <section class="tp-gaps" anvil:name="gaps_sec">
     <h2 class="tb-h">Asked, not answered</h2>
-    <p class="muted tb-lead">Questions people put to the agent that no approved topic covered. Turn the good ones into topics.</p>
-    <anvil-component type="RepeatingPanel" name="gap_panel" prop:item_template="Agent_Studio.Items.GapRow" prop:role='["tp-gap-list"]'></anvil-component>
+    <p class="muted tb-lead">Questions no approved answer covered, grouped by the words they share, English and French together. Untick what doesn't belong, then write one answer for the rest.</p>
+    <anvil-component type="RepeatingPanel" name="gap_panel" prop:item_template="Agent_Studio.Items.InboxRow" prop:role='["rq-inbox"]'></anvil-component>
+    <anvil-component type="Label" name="no_gaps" prop:text="Nothing waiting. Every question so far had an approved answer, or was dealt with." prop:role='["muted"]'></anvil-component>
+    <div class="rq-keeps">
+      <anvil-component type="Label" name="keep_line" prop:role='["fine-print"]'></anvil-component>
+      <anvil-component type="DropDown" name="keep_dd"></anvil-component>
+    </div>
   </section>
 </div>

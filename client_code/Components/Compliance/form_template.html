@@ -1,0 +1,25 @@
+---
+custom_component: true
+events:
+- description: The reviewer did something; the page should load again
+  name: done
+help_text: "The compliance reviewer's remarks on one topic, and for the reviewer the buttons: show(topic, role)."
+toolbox_item:
+  group: Agent Studio
+  title: Compliance remarks
+---
+<div class="rq-comp">
+  <h3 class="tb-h3" anvil:name="heading">Compliance</h3>
+  <anvil-component type="Label" name="state_line" prop:role='["rq-block"]'></anvil-component>
+  <anvil-component type="RepeatingPanel" name="note_panel" prop:item_template="Agent_Studio.Items.NoteRow" prop:role='["rq-notes"]'></anvil-component>
+  <div anvil:name="act">
+    <label class="ui-field"><span>Comment or reason</span><anvil-component type="TextArea" name="text_box" prop:height="70" prop:placeholder="Say what is wrong, so the writer can fix it"></anvil-component></label>
+    <label class="ui-check rq-stop" anvil:name="stop_row"><input type="checkbox" anvil:name="stop_tick"><span><b>Stop now</b><small>If you block: nobody hears these words from this moment. Without it, the live version keeps saying them and only new versions can't.</small></span></label>
+    <anvil-component type="Label" name="message" prop:role='["msg-error"]' prop:visible="false"></anvil-component>
+    <div class="ui-row end">
+      <anvil-component type="Button" name="ok_button" prop:text="No objection" prop:role='["btn", "btn-ghost"]'></anvil-component>
+      <anvil-component type="Button" name="comment_button" prop:text="Comment" prop:role='["btn"]'></anvil-component>
+      <anvil-component type="Button" name="block_button" prop:text="Block" prop:role='["btn", "btn-danger", "btn-solid"]'></anvil-component>
+    </div>
+  </div>
+</div>

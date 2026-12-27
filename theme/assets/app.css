@@ -1381,11 +1381,14 @@ a.hd-stamp { text-decoration: none; flex-wrap: wrap; min-height: 44px; line-heig
 }
 
 /* on paper: black on white, also from the dark theme, without the app around it */
+/* words somebody may read but not change stay readable in both themes */
+.ui-shell :is(textarea, input):disabled, .modal :is(textarea, input):disabled { background: var(--c-surface) !important; color: var(--c-ink) !important; -webkit-text-fill-color: var(--c-ink); opacity: 1; border-style: dashed; cursor: default; }
 @media print {
   html:has(.rq-page), body:has(.rq-page) { background: #fff !important; }
   body:has(.rq-page) .ui-shell { --c-ink: #111; --c-muted: #444; --c-faint: #555; --c-brand: #5a45db; --c-good: #0d6358; --c-warn: #7a4a00; --c-bad: #a01c2c; --rule: #bbb; --c-surface: #fff; --c-bg: #fff;
     background: #fff !important; color: #111 !important; color-scheme: light; }
   body:has(.rq-page) .ui-shell::before, body:has(.rq-page) :is(.ui-header, .ui-footer, .ui-tabbar, .rq-noprint, .rq-actions) { display: none !important; }
   .rq-page { max-width: none; padding: 0; } .rq-page * { text-shadow: none; box-shadow: none !important; }
+  .rq-words, .rq-two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .anvil-role-rq-facts .why-line { grid-template-columns: 13em minmax(0, 1fr); }
   .rq-br, .rq-two section, .why-line { break-inside: avoid; } .rq-br-t i { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }

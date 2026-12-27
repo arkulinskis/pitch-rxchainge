@@ -70,14 +70,16 @@ class TopicEditor(TopicEditorTemplate):
     def _draw(self):
         t = self.topic
         st = t.get("status") or "draft"
-        anvil.js.get_dom_node(self.heading).textContent = "Edit topic" if t.get("id") else "New topic"
+        anvil.js.get_dom_node(self.heading).textContent = ("Edit topic" if self.can_edit else "Topic") if t.get("id") else "New topic"
         label, role = STATUS.get(st, STATUS["draft"])
+        if t.get("block"):
+            label, role = "Blocked", "badge-bad"
         self.status.text, self.status.role = label, ["badge", role]
         self.status.visible = bool(t.get("id"))
         if st == "changes" and t.get("review_note"):
             self.note.text, self.note.visible = "Changes asked: " + t["review_note"], True
         elif st == "approved":
-            text = "Approved by %s. Editing the words sends it back to draft." % t.get("approved_by")
+            text = "Approved by %s.%s" % (t.get("approved_by"), " Editing the words sends it back to draft." if self.can_edit else "")
             if t.get("due") == "expired":
                 text = "The check date was %s, so nobody hears this answer. Still true? Approve it again." % state.short_date(t.get("review_by"))
             elif t.get("due") == "soon":

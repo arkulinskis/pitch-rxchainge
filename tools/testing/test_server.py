@@ -711,7 +711,7 @@ assert cmp_["tests"]["broken"] and any(p["k"] == "gone" for c in cmp_["changes"]
 r = bad(call("publish", ag, "v5", cmp_["mark"])); assert r["tests"]["broken"] and AG["live_version"] == 4, "a broken test stops the publish"
 assert bad(call("publish", ag, "v5", "something-else"))["stale"]
 ok(call("publish", ag, "v5", cmp_["mark"], True))
-assert "Published anyway" in [e for e in call("get_trust", ag)["events"] if e["action"] == "published"][0]["detail"]
+assert "Published anyway" in [e for e in call("get_trust", ag)["events"] if e["detail"].startswith("v5")][0]["detail"]    # by name: the clock can give two steps one time
 assert ok(call("get_report", ag, 5))["html"].count("<section>") == 3
 as_user(person("mallory@example.com", "Mallory"))
 for fn, args in [("get_checks", (ag,)), ("compare_versions", (ag, 1, 2)), ("fill_checks", (ag,)), ("stop_answer", (t1["id"],)), ("get_report", (ag, 5)),
